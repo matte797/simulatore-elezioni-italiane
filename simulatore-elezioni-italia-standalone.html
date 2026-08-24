@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulatore — Elezione diretta del Presidente del Consiglio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#0C1018;
+    --panel:#151B27;
+    --panel-2:#1B2333;
+    --line:#2A3346;
+    --gold:#C9A227;
+    --gold-dim:#8a7020;
+    --ink:#ECEBE6;
+    --ink-dim:#9BA3B4;
+    --ink-faint:#5C6577;
+    --red:#B5533C;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #1a2233 0%, transparent 60%),
+      radial-gradient(1000px 700px at 110% 10%, #1a1520 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:0 0 80px 0;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
+
+  /* header */
+  header{
+    padding:52px 24px 34px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(201,162,39,0.05), transparent);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--gold);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--gold);display:inline-block;}
+  h1{
+    font-family:'Source Serif 4', serif;
+    font-weight:700;
+    font-size:clamp(30px,4.4vw,50px);
+    line-height:1.05;
+    margin:14px 0 12px;
+    letter-spacing:-0.01em;
+  }
+  .sub{color:var(--ink-dim);font-size:15.5px;line-height:1.55;max-width:640px;}
+  .disclaimer{
+    margin-top:20px;
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    border:1px solid var(--line);
+    background:var(--panel);
+    padding:12px 14px;
+    border-radius:6px;
+    max-width:640px;
+    font-size:13px;
+    color:var(--ink-dim);
+    line-height:1.5;
+  }
+  .disclaimer b{color:var(--ink);}
+  .disclaimer .mark{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--gold);
+    font-weight:600;
+    flex-shrink:0;
+  }
+
+  /* layout */
+  main{padding-top:40px;display:grid;grid-template-columns:380px 1fr;gap:28px;}
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px;
+  }
+  .panel-title{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin:0 0 16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+
+  /* candidate rows */
+  .cand-row{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin-bottom:10px;
+  }
+  .cand-swatch{
+    width:10px;height:10px;border-radius:50%;flex-shrink:0;
+  }
+  .cand-row input[type=text]{
+    flex:1;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:10px 12px;
+    border-radius:6px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+  }
+  .cand-row input[type=text]:focus{outline:1px solid var(--gold);border-color:var(--gold);}
+  .cand-row .rm{
+    background:none;border:1px solid var(--line);color:var(--ink-faint);
+    width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:14px;
+    flex-shrink:0;
+  }
+  .cand-row .rm:hover{color:var(--red);border-color:var(--red);}
+  .badge-line-wrap{
+    margin:-4px 0 12px 18px;
+    min-height:14px;
+  }
+  .badge-line{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-faint);
+    line-height:1.6;
+  }
+  .badge-line.known{color:var(--gold-dim);}
+  .badge-line.checking{color:var(--ink-dim);}
+  .badge-line.error{color:var(--red);}
+
+  .verify-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--gold);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    padding:3px 8px;
+    border-radius:4px;
+    cursor:pointer;
+    margin-left:2px;
+  }
+  .verify-btn:hover{border-color:var(--gold);}
+
+  .assign-controls{
+    margin-top:6px;
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .assign-select{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    font-size:11.5px;
+    padding:5px 7px;
+    border-radius:4px;
+    max-width:100%;
+  }
+  .assign-random-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--gold-dim);
+  }
+
+  #addBtn{
+    width:100%;
+    background:none;
+    border:1px dashed var(--line);
+    color:var(--ink-dim);
+    padding:10px;
+    border-radius:6px;
+    cursor:pointer;
+    font-family:'Inter';
+    font-size:13.5px;
+    margin-top:6px;
+  }
+  #addBtn:hover{border-color:var(--gold);color:var(--gold);}
+
+  .coalition-row{
+    margin:2px 0 12px 18px;
+    display:none;
+    align-items:center;
+    gap:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-faint);
+  }
+  .coalition-row select{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    font-size:11.5px;
+    padding:4px 6px;
+    border-radius:4px;
+  }
+  .coalition-hint{
+    font-size:12px;
+    color:var(--ink-faint);
+    margin-top:10px;
+    line-height:1.5;
+  }
+
+  #runBtn{
+    width:100%;
+    margin-top:20px;
+    background:var(--gold);
+    color:#151107;
+    border:none;
+    padding:14px;
+    border-radius:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    cursor:pointer;
+  }
+  #runBtn:hover{background:#dab536;}
+  #runBtn:disabled{background:var(--panel-2);color:var(--ink-faint);cursor:not-allowed;}
+
+  #resetBtn{
+    width:100%;
+    margin-top:8px;
+    background:none;
+    border:1px solid var(--line);
+    color:var(--ink-dim);
+    padding:10px;
+    border-radius:6px;
+    font-family:'Inter';
+    font-size:13px;
+    cursor:pointer;
+    display:none;
+  }
+  #resetBtn:hover{border-color:var(--ink-dim);color:var(--ink);}
+
+  .method-note{
+    margin-top:18px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+    font-size:12px;
+    line-height:1.6;
+    color:var(--ink-faint);
+  }
+  .method-note summary{cursor:pointer;color:var(--ink-dim);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;}
+  .method-note div{margin-top:10px;}
+
+  /* right column */
+  .right-col{display:flex;flex-direction:column;gap:20px;}
+
+  .map-panel .panel-title{margin-bottom:14px;}
+  #mapWrap{max-width:460px;margin:0 auto;position:relative;}
+  #mapSvg{width:100%;height:auto;display:block;overflow:visible;}
+  #mapSvg path.region{
+    fill:var(--panel-2);
+    stroke:var(--bg);
+    stroke-width:1.1;
+    transition:fill .5s ease, filter .15s ease, stroke .15s ease;
+    cursor:pointer;
+  }
+  #mapSvg path.region:hover{filter:brightness(1.22);stroke:var(--ink);stroke-width:1.3;}
+  #mapSvg path.region.decided{stroke:rgba(12,16,24,0.55);}
+  #mapSvg path.region.selected{stroke:var(--gold);stroke-width:2;}
+
+  #regionDetail{
+    margin-top:14px;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+    min-height:44px;
+    font-size:13px;
+  }
+  #regionDetail .rd-name{font-family:'Source Serif 4',serif;font-size:16px;font-weight:700;margin-bottom:6px;}
+  #regionDetail .rd-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-dim);}
+  #regionDetail .rd-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  #regionDetail .rd-hint{color:var(--ink-faint);font-size:12.5px;}
+
+  .empty-state{
+    text-align:center;
+    color:var(--ink-faint);
+    font-size:13px;
+    padding:10px 10px 4px;
+  }
+
+  /* results */
+  #resultsPanel{display:none;}
+  #resultsPanel .panel-title{align-items:flex-start;flex-wrap:wrap;gap:8px;}
+  #rerunBtn{
+    background:none;
+    border:1px solid var(--gold-dim);
+    color:var(--gold);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    padding:5px 10px;
+    border-radius:5px;
+    cursor:pointer;
+    text-transform:none;
+    letter-spacing:0;
+  }
+  #rerunBtn:hover{background:rgba(201,162,39,0.1);}
+
+  .view-toggle{display:flex;gap:8px;margin-bottom:16px;}
+  .view-toggle button{
+    flex:1;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink-dim);
+    padding:9px;
+    border-radius:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    cursor:pointer;
+  }
+  .view-toggle button.active{background:var(--gold);color:#151107;border-color:var(--gold);}
+  .view-toggle button:hover:not(.active){border-color:var(--ink-dim);color:var(--ink);}
+  .winner-banner{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:18px 20px;
+    border-radius:8px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    margin-bottom:20px;
+  }
+  .winner-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;}
+  .winner-banner .wtext .name{
+    font-family:'Source Serif 4',serif;
+    font-size:20px;
+    font-weight:700;
+  }
+  .winner-banner .wtext .desc{font-size:12.5px;color:var(--ink-dim);margin-top:2px;font-family:'IBM Plex Mono',monospace;}
+
+  .bars{display:flex;flex-direction:column;gap:10px;margin-bottom:6px;}
+  .bar-row{display:flex;align-items:center;gap:10px;font-size:13px;}
+  .bar-row .lbl{width:150px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bar-track{flex:1;height:20px;background:var(--panel-2);border-radius:4px;overflow:hidden;border:1px solid var(--line);}
+  .bar-fill{height:100%;}
+  .bar-pct{width:56px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12.5px;flex-shrink:0;}
+
+  table.region-table{width:100%;border-collapse:collapse;margin-top:22px;font-size:13px;}
+  table.region-table th{
+    text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-faint);
+    padding:8px 10px;border-bottom:1px solid var(--line);
+  }
+  table.region-table td{padding:9px 10px;border-bottom:1px solid #1e2636;color:var(--ink-dim);}
+  table.region-table tr:hover td{color:var(--ink);background:rgba(255,255,255,0.02);}
+  table.region-table td.win{font-weight:600;}
+
+  ::selection{background:var(--gold);color:#151107;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Simulazione politica · Scenario ipotetico</div>
+  <h1>Elezione diretta del<br>Presidente del Consiglio</h1>
+  <p class="sub">Inserisci due o più candidati e simula un'ipotetica elezione a suffragio diretto, regione per regione, sulle 20 regioni italiane.</p>
+  <div class="disclaimer">
+    <span class="mark">i</span>
+    <span><b>Nota istituzionale:</b> in Italia il Presidente del Consiglio non è eletto direttamente dai cittadini — viene nominato dal Presidente della Repubblica sulla base della maggioranza in Parlamento. Questo è un <b>gioco di simulazione a scopo didattico</b>, costruito su uno scenario alternativo ("se l'Italia eleggesse il premier come un presidente"). I pesi regionali si ispirano ai risultati delle elezioni politiche 2022 e ai sondaggi 2026, ma i risultati sono generati con una componente casuale e non sono previsioni.</span>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="setupPanel">
+    <div class="panel-title">Candidati <span id="candCount"></span></div>
+    <div id="candList"></div>
+    <button id="addBtn" type="button">+ Aggiungi candidato</button>
+    <div class="coalition-hint" id="coalitionHint">Con 3+ candidati puoi raggruppare alcuni di loro in coalizioni: usa il selettore "Coalizione" sotto ogni nome.</div>
+    <button id="runBtn" type="button">Avvia simulazione</button>
+    <button id="resetBtn" type="button">Nuova simulazione</button>
+
+    <details class="method-note">
+      <summary>Come viene calcolata la "forza" di un candidato</summary>
+      <div>
+        Se riconosco il cognome tra le figure politiche italiane attuali, uso una stima di partenza basata sui sondaggi nazionali del suo partito (estate 2026) e un profilo di forza per macro-area (Nord, "zona rossa" Emilia-Romagna/Toscana/Umbria/Marche, Centro-Lazio, Sud, Isole), derivato dalla geografia elettorale osservata alle politiche 2022. Nomi non riconosciuti localmente vengono sottoposti a una ricerca web: se emerge che si tratta di un politico, uso partito/area e una forza stimata dal suo grado di notorietà; se emerge che è un personaggio pubblico non politico (sportivo, cantante, celebrità, ecc.), gli assegno un consenso ipotetico basato sulla sua fama e puoi scegliere se farlo correre come lista civica, affiliarlo a un partito o a un'area politica rilevata dalla ricerca, oppure assegnarlo a caso; se la ricerca non trova nulla, puoi solo scegliere lista civica indipendente o un partito. In ogni regione applico poi una variazione casuale (±20%) per simulare l'incertezza reale di un voto. Il vincitore nazionale è calcolato sul voto ponderato per popolazione regionale, non sul semplice numero di regioni vinte.
+      </div>
+    </details>
+  </section>
+
+  <div class="right-col">
+    <section class="panel map-panel">
+      <div class="panel-title">Mappa delle 20 regioni</div>
+      <div class="view-toggle" id="viewToggle" style="display:none;">
+        <button type="button" data-view="candidates" class="active">Mappa candidati</button>
+        <button type="button" data-view="coalitions">Mappa coalizioni</button>
+      </div>
+      <div id="mapWrap">
+        <svg id="mapSvg" viewBox="0 0 580 640" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="empty-state" id="mapEmpty">Tocca una regione per il dettaglio. La mappa si colora dopo l'avvio della simulazione.</div>
+      <div id="regionDetail"></div>
+    </section>
+
+    <section class="panel" id="resultsPanel">
+      <div class="panel-title">
+        Risultato nazionale (voto ponderato per popolazione)
+        <button id="rerunBtn" type="button">🔁 Rilancia simulazione</button>
+      </div>
+      <div id="winnerBanner"></div>
+      <div class="bars" id="bars"></div>
+      <table class="region-table">
+        <thead>
+          <tr><th>Regione</th><th>Area</th><th>Vincitore</th><th>%</th></tr>
+        </thead>
+        <tbody id="regionTableBody"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+</div>
+
+<script>
+/* ---------- API PROXY CONFIG ----------
+   Compila questi due valori con quelli ottenuti dal deploy del Cloudflare Worker
+   (vedi election-proxy-worker.js). Senza un proxy configurato correttamente,
+   la verifica dei candidati non funzionerà fuori da Claude.ai. */
+const API_PROXY_URL = 'https://election-proxy.mattegames.workers.dev';
+const APP_SECRET = 'elezioni2026xyz789matteo';
+
+/* ---------- DATA ---------- */
+
+const REGIONS = [
+  {id:'vda', name:"Valle d'Aosta", pop:0.125, macro:'Nord'},
+  {id:'taa', name:'Trentino-A. Adige', pop:1.08, macro:'Nord'},
+  {id:'fvg', name:'Friuli-V. Giulia', pop:1.19, macro:'Nord'},
+  {id:'pie', name:'Piemonte', pop:4.3, macro:'Nord'},
+  {id:'lom', name:'Lombardia', pop:10.0, macro:'Nord'},
+  {id:'ven', name:'Veneto', pop:4.85, macro:'Nord'},
+  {id:'lig', name:'Liguria', pop:1.5, macro:'Nord'},
+  {id:'emr', name:'Emilia-Romagna', pop:4.4, macro:'ZonaRossa'},
+  {id:'tos', name:'Toscana', pop:3.7, macro:'ZonaRossa'},
+  {id:'mar', name:'Marche', pop:1.5, macro:'ZonaRossa'},
+  {id:'umb', name:'Umbria', pop:0.87, macro:'ZonaRossa'},
+  {id:'laz', name:'Lazio', pop:5.7, macro:'Centro'},
+  {id:'abr', name:'Abruzzo', pop:1.3, macro:'Sud'},
+  {id:'sar', name:'Sardegna', pop:1.58, macro:'Isole'},
+  {id:'cam', name:'Campania', pop:5.6, macro:'Sud'},
+  {id:'mol', name:'Molise', pop:0.3, macro:'Sud'},
+  {id:'pug', name:'Puglia', pop:3.9, macro:'Sud'},
+  {id:'bas', name:'Basilicata', pop:0.53, macro:'Sud'},
+  {id:'cal', name:'Calabria', pop:1.85, macro:'Sud'},
+  {id:'sic', name:'Sicilia', pop:4.8, macro:'Isole'},
+];
+
+/* Real region boundaries, simplified from ISTAT-derived geodata (openpolis/geojson-italy),
+   projected to a 580x640 viewBox. */
+const REGION_PATHS = {
+  pie: { d:'M 34.0,123.9 L 32.7,120.9 L 36.3,116.2 L 32.3,112.8 L 33.9,109.1 L 34.3,111.5 L 38.1,111.9 L 40.3,109.1 L 45.3,109.0 L 50.6,104.8 L 54.3,104.3 L 62.1,106.9 L 66.6,104.0 L 70.0,104.3 L 71.8,101.0 L 70.2,98.5 L 71.7,96.0 L 68.2,91.7 L 68.9,80.3 L 74.1,78.9 L 76.3,75.9 L 76.2,72.4 L 81.7,69.8 L 82.5,67.2 L 78.5,62.2 L 89.4,54.9 L 88.8,52.3 L 95.7,49.5 L 96.7,55.7 L 94.8,59.9 L 95.5,62.9 L 99.7,64.9 L 103.5,71.0 L 108.3,72.5 L 109.0,76.8 L 101.5,84.9 L 102.7,89.1 L 100.8,92.8 L 105.4,96.6 L 104.8,99.0 L 106.7,99.0 L 107.1,101.5 L 105.7,101.4 L 107.8,103.8 L 108.2,108.8 L 111.7,110.9 L 114.4,116.7 L 108.5,117.7 L 110.6,119.6 L 107.2,123.1 L 104.3,119.5 L 100.6,118.8 L 98.1,123.1 L 100.9,126.3 L 99.6,126.4 L 100.5,128.7 L 99.4,129.0 L 101.9,128.4 L 100.2,130.6 L 103.4,133.7 L 105.7,140.4 L 108.1,139.1 L 111.0,141.1 L 113.5,138.6 L 116.9,138.3 L 117.5,141.8 L 119.9,142.3 L 121.7,147.2 L 124.4,148.5 L 125.2,153.0 L 129.3,153.1 L 129.8,155.9 L 131.8,157.1 L 131.4,166.7 L 128.1,168.3 L 125.3,165.2 L 123.8,165.7 L 122.4,162.5 L 118.5,161.9 L 116.2,164.2 L 117.9,169.1 L 113.6,169.0 L 111.5,173.7 L 108.3,167.8 L 104.0,167.5 L 101.8,172.4 L 94.4,172.1 L 91.6,175.1 L 86.6,171.1 L 84.0,174.3 L 85.1,177.4 L 84.2,178.9 L 81.7,180.2 L 79.5,185.4 L 77.5,185.5 L 78.9,187.1 L 77.7,190.7 L 79.2,193.1 L 77.9,195.3 L 73.7,195.7 L 75.0,197.9 L 63.5,195.5 L 61.7,196.6 L 62.0,199.1 L 63.3,199.1 L 61.8,200.6 L 59.0,196.2 L 59.3,193.2 L 47.5,197.2 L 40.7,195.5 L 36.3,191.8 L 27.9,189.5 L 27.4,186.8 L 22.3,181.6 L 22.5,177.9 L 25.2,177.3 L 21.7,174.1 L 20.8,170.9 L 26.0,165.4 L 25.8,161.8 L 31.0,160.6 L 27.6,154.8 L 28.7,152.6 L 27.9,151.6 L 21.1,150.9 L 15.8,147.4 L 15.6,140.6 L 12.2,140.2 L 10.0,135.0 L 16.7,131.5 L 20.4,133.5 L 22.6,132.9 L 22.6,130.9 L 25.1,130.8 L 26.0,128.4 L 31.5,127.9 L 34.0,123.9 Z M 76.9,134.7 L 76.0,133.2 L 73.7,133.7 L 75.2,135.1 L 76.9,134.7 Z M 113.1,140.1 L 113.1,140.1 L 113.0,140.4 L 113.1,140.1 Z M 107.8,140.4 L 107.9,140.6 L 107.9,140.0 L 107.8,140.4 Z', cx:66.5, cy:125.1 },
+  vda: { d:'M 62.2,83.4 L 68.3,83.9 L 68.2,91.7 L 71.7,96.0 L 70.2,98.5 L 71.8,101.0 L 70.0,104.3 L 66.6,104.0 L 62.1,106.9 L 54.3,104.3 L 50.6,104.8 L 45.3,109.0 L 40.3,109.1 L 38.1,111.9 L 34.3,111.4 L 34.1,109.0 L 32.5,112.1 L 29.8,111.8 L 30.1,110.4 L 27.6,109.8 L 26.5,104.5 L 27.6,101.3 L 23.6,100.5 L 18.6,95.9 L 19.0,88.9 L 24.8,88.2 L 29.1,83.6 L 32.4,87.5 L 34.9,86.2 L 36.5,87.5 L 41.4,83.6 L 45.7,85.1 L 54.5,79.4 L 58.8,80.2 L 62.2,83.4 Z', cx:44.3, cy:93.8 },
+  lom: { d:'M 105.4,96.5 L 100.7,92.0 L 102.7,89.1 L 101.5,84.9 L 108.9,77.5 L 107.9,73.3 L 109.6,71.0 L 114.8,73.9 L 111.7,79.3 L 116.8,81.2 L 119.2,87.0 L 117.6,89.3 L 123.3,89.8 L 125.9,84.9 L 121.2,80.5 L 123.1,79.0 L 122.2,76.3 L 125.4,74.5 L 125.1,71.1 L 133.4,63.9 L 135.9,58.1 L 135.0,52.7 L 133.4,51.2 L 135.0,47.4 L 138.9,46.7 L 141.1,49.3 L 143.4,46.8 L 143.5,55.0 L 147.6,59.6 L 154.8,60.4 L 156.5,56.6 L 158.4,57.6 L 166.6,54.8 L 168.7,56.6 L 168.6,60.7 L 171.4,62.1 L 171.1,64.3 L 174.6,64.6 L 177.1,62.4 L 173.9,56.5 L 176.7,53.0 L 170.7,50.7 L 170.9,44.8 L 173.6,40.2 L 180.1,38.7 L 180.3,42.3 L 182.8,44.0 L 188.6,44.0 L 191.2,47.5 L 194.8,47.7 L 198.1,50.5 L 197.4,54.8 L 193.1,56.9 L 195.5,58.1 L 196.4,63.2 L 194.3,66.8 L 195.5,68.1 L 194.7,71.3 L 190.2,79.3 L 192.8,83.4 L 191.9,85.9 L 192.5,89.3 L 194.4,90.1 L 193.9,92.0 L 199.0,91.1 L 201.8,88.6 L 208.4,89.1 L 198.4,103.7 L 199.3,113.3 L 198.2,113.6 L 202.7,116.0 L 201.2,120.0 L 203.6,123.4 L 205.7,121.7 L 208.7,125.4 L 212.9,126.9 L 215.8,129.7 L 215.7,132.0 L 218.3,132.1 L 217.9,134.5 L 225.5,134.5 L 224.2,137.7 L 228.4,138.0 L 228.8,140.4 L 235.5,143.6 L 236.0,144.0 L 236.0,144.6 L 230.1,143.9 L 223.1,145.7 L 219.4,143.8 L 210.7,147.0 L 203.8,144.7 L 203.1,142.0 L 201.5,143.9 L 201.2,142.3 L 198.4,146.3 L 193.3,147.0 L 189.3,145.1 L 187.9,142.5 L 185.7,143.7 L 178.8,139.4 L 171.2,138.9 L 168.1,133.1 L 165.0,135.2 L 165.2,133.0 L 163.2,133.5 L 164.0,136.4 L 161.2,135.5 L 160.5,138.2 L 157.4,134.4 L 155.4,137.8 L 151.6,136.2 L 151.4,133.2 L 149.4,135.2 L 147.6,133.2 L 146.9,136.5 L 145.3,135.0 L 141.1,136.3 L 136.9,145.0 L 135.2,145.8 L 134.8,148.1 L 137.8,149.7 L 138.8,152.7 L 135.3,155.8 L 137.4,158.2 L 136.3,160.0 L 137.0,161.0 L 134.0,161.6 L 132.8,159.3 L 132.9,161.3 L 131.2,161.2 L 131.8,157.1 L 129.8,155.9 L 129.3,153.1 L 125.2,153.0 L 124.4,148.5 L 121.7,147.2 L 119.9,142.3 L 117.5,141.8 L 116.4,137.7 L 111.0,141.1 L 108.1,139.1 L 105.7,140.4 L 103.4,133.7 L 100.2,130.6 L 101.9,128.4 L 100.4,129.3 L 99.4,129.0 L 100.5,128.7 L 99.6,126.4 L 100.9,126.3 L 98.1,123.1 L 100.6,118.8 L 104.3,119.5 L 107.2,123.1 L 110.6,119.6 L 108.5,117.7 L 114.4,116.7 L 111.7,110.9 L 108.2,108.8 L 107.8,103.8 L 105.7,101.4 L 107.1,101.5 L 106.7,99.0 L 104.8,99.0 L 105.4,96.5 Z M 108.4,89.1 L 106.2,89.0 L 105.7,89.9 L 107.2,90.4 L 108.4,89.1 Z M 135.7,160.0 L 135.4,160.3 L 136.0,160.2 L 135.7,160.0 Z M 135.8,160.8 L 136.1,160.8 L 136.1,160.6 L 135.8,160.8 Z', cx:153.8, cy:100.2 },
+  taa: { d:'M 263.7,44.0 L 254.3,47.2 L 254.2,48.6 L 257.2,49.0 L 257.8,50.8 L 255.9,51.3 L 255.2,55.6 L 252.4,56.1 L 255.1,58.2 L 255.4,61.6 L 257.6,61.1 L 259.7,63.0 L 258.7,64.5 L 261.2,66.1 L 260.7,67.9 L 259.6,67.6 L 257.7,71.2 L 248.2,72.8 L 249.2,75.7 L 247.3,76.3 L 248.4,79.3 L 247.6,80.9 L 243.6,80.6 L 243.1,78.2 L 240.0,77.9 L 233.5,79.7 L 233.8,82.2 L 232.4,84.3 L 228.1,83.6 L 227.2,87.7 L 224.8,90.4 L 225.5,92.3 L 224.1,92.0 L 224.3,95.1 L 222.2,97.9 L 216.5,96.3 L 213.0,99.2 L 208.6,96.3 L 210.6,90.5 L 207.7,88.8 L 199.7,89.2 L 199.1,91.0 L 195.3,92.2 L 192.5,89.3 L 192.8,83.4 L 190.2,79.3 L 194.7,71.3 L 195.5,68.1 L 194.3,66.8 L 196.4,63.2 L 195.5,58.1 L 193.1,56.9 L 198.5,53.3 L 197.1,49.2 L 190.4,46.5 L 192.0,40.0 L 187.4,37.5 L 188.5,33.5 L 187.7,32.6 L 189.6,31.3 L 188.8,29.0 L 191.0,24.8 L 194.8,25.9 L 200.3,23.6 L 204.8,26.9 L 203.2,29.1 L 217.0,30.5 L 219.8,26.9 L 220.4,21.3 L 223.7,19.5 L 223.7,17.9 L 230.9,16.2 L 234.8,18.0 L 238.5,15.1 L 241.2,16.8 L 245.4,15.0 L 251.1,17.7 L 262.0,12.6 L 273.6,10.6 L 274.3,11.5 L 272.6,14.0 L 268.7,15.4 L 270.9,19.7 L 269.8,21.2 L 273.2,23.7 L 275.9,23.0 L 277.4,25.8 L 276.4,29.4 L 279.8,29.9 L 281.1,33.6 L 285.5,35.9 L 280.9,38.2 L 281.1,39.5 L 275.3,39.1 L 272.0,41.3 L 272.1,39.7 L 266.2,36.2 L 266.5,38.2 L 263.7,44.0 Z', cx:226.1, cy:54.5 },
+  ven: { d:'M 199.3,113.3 L 198.5,103.2 L 208.4,89.1 L 210.6,90.5 L 208.6,96.3 L 213.0,99.2 L 216.7,96.3 L 221.7,98.2 L 224.3,95.1 L 224.1,92.0 L 225.5,92.3 L 224.8,90.4 L 227.2,87.7 L 228.1,83.6 L 232.4,84.3 L 233.8,82.2 L 233.5,79.7 L 240.0,77.9 L 243.1,78.2 L 243.6,80.6 L 247.6,80.9 L 248.4,79.3 L 247.3,76.3 L 249.2,75.7 L 248.2,72.8 L 258.0,71.0 L 261.2,66.1 L 258.7,64.5 L 259.7,63.0 L 257.6,61.1 L 255.4,61.6 L 255.1,58.2 L 252.4,56.1 L 255.2,55.6 L 255.9,51.3 L 257.8,50.8 L 257.2,49.0 L 254.1,48.2 L 256.0,46.1 L 262.9,45.1 L 265.2,41.9 L 266.2,36.2 L 272.1,39.7 L 272.0,41.3 L 275.3,39.1 L 281.1,39.5 L 280.9,38.2 L 285.5,35.9 L 297.5,38.8 L 292.2,44.5 L 294.2,49.2 L 288.0,49.4 L 284.4,54.0 L 284.8,55.4 L 279.7,58.5 L 278.2,61.5 L 278.9,63.6 L 284.0,65.6 L 284.1,67.3 L 286.3,69.0 L 285.8,72.1 L 281.8,76.0 L 282.9,81.4 L 286.8,83.5 L 289.1,89.4 L 292.7,89.3 L 294.5,91.8 L 299.7,87.8 L 301.1,89.9 L 303.5,88.0 L 306.8,90.1 L 308.3,88.3 L 309.8,90.3 L 308.9,90.8 L 310.6,93.6 L 310.5,95.9 L 311.5,95.2 L 313.1,100.2 L 314.9,101.1 L 305.8,102.9 L 280.0,116.6 L 276.9,126.1 L 278.9,135.9 L 289.1,143.7 L 281.7,154.7 L 276.8,150.3 L 276.3,145.2 L 269.7,146.0 L 265.2,142.9 L 253.8,142.9 L 245.1,148.5 L 241.1,145.5 L 236.0,145.9 L 235.8,143.8 L 228.8,140.4 L 228.4,138.0 L 224.2,137.7 L 225.5,134.5 L 222.8,133.6 L 219.3,135.3 L 217.3,133.8 L 218.2,132.0 L 215.7,132.0 L 215.8,129.7 L 212.9,126.9 L 208.7,125.4 L 205.7,121.7 L 203.1,123.2 L 201.1,119.3 L 202.5,118.4 L 202.5,115.3 L 199.1,115.2 L 199.4,113.8 L 198.4,113.9 L 198.2,113.6 L 199.3,113.3 Z', cx:267.2, cy:95.6 },
+  fvg: { d:'M 338.2,51.0 L 330.8,56.0 L 330.8,58.4 L 327.8,59.9 L 330.0,63.9 L 329.4,65.2 L 335.0,64.9 L 336.8,67.0 L 341.4,67.9 L 333.5,75.0 L 334.0,76.5 L 332.5,78.2 L 335.6,80.8 L 340.4,79.7 L 337.1,88.5 L 338.5,90.9 L 347.6,94.8 L 353.3,101.7 L 350.2,104.7 L 344.1,104.1 L 348.2,103.4 L 345.1,101.3 L 345.6,100.7 L 345.8,100.9 L 346.3,100.5 L 345.6,98.7 L 342.0,95.2 L 339.8,93.2 L 336.5,92.6 L 335.6,91.2 L 335.2,90.9 L 335.0,92.0 L 335.4,92.3 L 335.8,92.1 L 334.4,94.7 L 336.1,96.0 L 328.4,99.1 L 321.7,96.3 L 318.8,96.8 L 314.8,101.1 L 313.1,100.2 L 311.5,95.2 L 310.5,95.9 L 310.6,93.6 L 308.9,90.8 L 309.8,90.3 L 308.3,88.3 L 306.8,90.1 L 303.5,88.0 L 301.1,89.9 L 299.7,87.8 L 294.5,91.8 L 291.5,88.8 L 291.0,90.3 L 289.3,89.6 L 286.8,83.5 L 283.0,81.9 L 281.8,76.0 L 285.8,72.1 L 286.3,69.0 L 284.1,67.3 L 284.0,65.6 L 278.1,62.0 L 279.7,58.5 L 284.8,55.4 L 284.4,54.0 L 288.0,49.4 L 294.2,49.2 L 292.7,47.2 L 292.6,43.4 L 298.8,37.9 L 302.9,40.6 L 314.1,40.8 L 321.0,43.8 L 327.6,42.2 L 343.7,45.8 L 342.5,51.0 L 338.2,51.0 Z', cx:312.2, cy:70.6 },
+  lig: { d:'M 53.6,211.0 L 54.4,207.7 L 58.3,206.0 L 58.8,202.6 L 63.3,199.1 L 61.6,198.2 L 61.9,196.4 L 74.9,197.9 L 74.0,195.4 L 78.0,195.1 L 79.2,193.1 L 77.6,188.5 L 78.5,187.9 L 78.9,187.1 L 77.5,185.5 L 79.5,185.4 L 81.7,180.2 L 84.5,178.6 L 84.0,174.3 L 85.3,172.0 L 86.6,171.1 L 91.6,175.1 L 94.4,172.1 L 101.8,172.4 L 104.0,167.5 L 108.6,167.9 L 111.5,173.7 L 113.6,169.0 L 117.9,169.1 L 116.2,164.2 L 118.5,161.9 L 122.4,162.5 L 123.8,165.7 L 125.3,165.2 L 128.2,168.3 L 133.3,165.4 L 133.3,166.7 L 139.7,168.1 L 140.8,166.6 L 144.5,169.0 L 145.1,174.0 L 143.8,174.1 L 142.4,178.1 L 150.0,176.9 L 152.6,178.5 L 153.5,181.4 L 161.9,187.4 L 162.5,193.0 L 164.5,191.2 L 165.7,192.0 L 163.8,193.9 L 167.6,193.9 L 168.1,198.2 L 169.9,196.8 L 172.2,198.5 L 167.8,202.1 L 161.9,197.4 L 161.7,197.5 L 161.6,197.8 L 161.1,197.5 L 159.9,198.0 L 160.9,201.2 L 132.8,182.5 L 132.0,185.6 L 128.9,184.4 L 128.3,181.7 L 118.2,178.3 L 117.8,179.3 L 114.0,177.7 L 109.7,177.5 L 98.6,183.7 L 95.9,186.3 L 94.7,192.1 L 87.3,195.6 L 85.3,201.6 L 82.3,204.8 L 82.8,207.2 L 78.0,211.2 L 59.3,218.4 L 52.5,217.9 L 50.9,213.1 L 53.6,211.0 Z', cx:153.0, cy:189.8 },
+  emr: { d:'M 137.4,158.2 L 135.3,155.8 L 138.8,152.7 L 137.8,149.7 L 134.8,148.1 L 135.2,145.8 L 136.9,145.0 L 141.1,136.3 L 145.3,135.0 L 146.9,136.5 L 147.6,133.2 L 149.4,135.2 L 151.4,133.2 L 151.6,136.2 L 155.4,137.8 L 157.4,134.4 L 160.5,138.2 L 161.2,135.5 L 164.0,136.4 L 163.2,133.5 L 165.2,133.0 L 165.0,135.2 L 168.1,133.1 L 171.2,138.9 L 173.2,140.0 L 178.8,139.4 L 185.6,143.6 L 188.0,142.5 L 189.4,145.1 L 195.5,147.3 L 203.1,142.0 L 203.8,144.7 L 210.7,147.0 L 215.8,144.3 L 219.4,143.8 L 223.1,145.7 L 230.1,143.9 L 236.0,144.5 L 236.1,146.0 L 241.1,145.5 L 245.0,148.5 L 253.9,142.9 L 265.2,142.9 L 269.7,146.0 L 276.0,145.1 L 276.8,150.3 L 281.7,154.5 L 280.7,155.1 L 278.5,154.9 L 277.9,154.7 L 281.2,154.7 L 276.5,151.4 L 275.1,153.1 L 276.5,153.0 L 274.3,159.7 L 279.8,187.4 L 287.5,198.0 L 298.5,206.6 L 297.6,212.5 L 292.6,215.6 L 290.8,211.6 L 286.5,212.3 L 287.0,204.9 L 282.0,207.2 L 282.2,210.5 L 284.6,211.9 L 282.0,212.1 L 281.6,215.6 L 276.4,217.3 L 276.4,219.1 L 272.9,219.6 L 272.2,221.2 L 270.7,219.3 L 266.6,220.7 L 262.4,219.3 L 249.4,212.1 L 249.7,209.3 L 246.3,205.0 L 251.4,196.7 L 243.4,197.3 L 244.9,194.4 L 240.2,194.5 L 235.7,189.3 L 229.1,194.6 L 225.1,194.8 L 228.2,197.1 L 227.6,198.2 L 223.4,197.3 L 218.2,198.7 L 216.0,197.4 L 216.2,195.7 L 211.7,200.4 L 204.3,194.7 L 199.2,194.3 L 196.8,197.1 L 193.6,194.5 L 191.6,190.4 L 183.3,186.5 L 180.8,187.5 L 175.7,182.2 L 173.5,182.6 L 169.3,179.9 L 167.4,175.2 L 160.4,175.0 L 157.6,179.8 L 153.5,181.4 L 152.6,178.5 L 150.1,176.9 L 142.4,178.1 L 143.8,174.1 L 145.1,174.0 L 144.9,169.2 L 140.8,166.6 L 137.9,168.0 L 135.9,166.2 L 131.2,165.7 L 131.2,161.2 L 132.9,161.3 L 132.8,159.3 L 134.0,161.6 L 137.0,161.0 L 136.3,160.0 L 137.4,158.2 Z M 271.3,216.3 L 271.8,218.6 L 274.2,217.8 L 273.8,216.4 L 271.3,216.3 Z', cx:223.1, cy:177.5 },
+  tos: { d:'M 164.0,194.1 L 165.7,192.0 L 164.0,191.2 L 162.5,193.0 L 161.9,187.4 L 154.1,181.4 L 157.6,179.8 L 160.4,175.0 L 167.5,175.2 L 169.3,179.9 L 173.5,182.6 L 175.7,182.2 L 180.8,187.5 L 183.3,186.5 L 191.6,190.4 L 193.6,194.5 L 196.7,197.1 L 199.0,194.3 L 203.9,194.5 L 210.8,198.6 L 211.4,200.4 L 216.2,195.7 L 216.0,197.4 L 218.2,198.7 L 223.4,197.3 L 227.6,198.2 L 228.2,197.1 L 225.1,194.8 L 229.1,194.6 L 235.7,189.3 L 240.2,194.5 L 244.9,194.4 L 243.4,197.3 L 251.4,196.7 L 246.3,205.0 L 249.7,209.3 L 250.4,213.0 L 266.3,220.7 L 270.7,219.3 L 272.2,221.2 L 272.9,219.6 L 276.4,219.1 L 280.5,222.7 L 278.6,222.7 L 278.8,224.6 L 277.9,224.6 L 277.5,221.3 L 277.0,224.1 L 271.8,226.8 L 273.1,228.8 L 270.2,234.0 L 267.3,235.1 L 269.7,237.7 L 264.2,241.1 L 268.9,244.7 L 269.2,248.8 L 271.3,249.5 L 272.1,247.6 L 273.5,248.6 L 267.3,252.4 L 264.6,251.7 L 264.1,255.4 L 259.5,257.8 L 259.4,262.5 L 262.2,264.0 L 259.8,273.0 L 261.1,275.3 L 254.3,278.3 L 253.9,280.1 L 252.4,278.5 L 251.4,279.7 L 254.5,283.2 L 252.7,285.8 L 254.0,289.0 L 246.2,294.5 L 243.2,294.5 L 242.3,297.6 L 244.9,299.4 L 245.0,302.7 L 238.9,302.5 L 237.1,306.4 L 227.3,303.8 L 223.1,307.4 L 220.1,303.3 L 220.9,302.0 L 221.7,302.8 L 222.6,302.8 L 224.1,302.1 L 224.3,296.2 L 221.7,294.8 L 219.9,290.7 L 216.4,288.7 L 213.6,283.8 L 203.4,279.7 L 205.2,277.8 L 205.2,272.9 L 199.2,270.2 L 192.2,271.5 L 191.6,268.0 L 193.1,267.3 L 194.1,261.8 L 193.7,252.6 L 182.7,233.2 L 182.7,232.5 L 183.7,231.2 L 183.9,230.5 L 182.8,231.9 L 180.1,212.5 L 175.3,205.6 L 169.7,201.6 L 172.2,198.5 L 171.6,197.6 L 169.7,196.9 L 168.5,198.5 L 167.6,193.9 L 164.0,194.1 Z M 191.5,192.4 L 191.5,192.4 L 191.5,192.4 L 191.5,192.4 Z', cx:227.4, cy:242.9 },
+  umb: { d:'M 317.5,289.0 L 304.5,291.8 L 305.0,294.7 L 296.5,298.6 L 297.9,300.5 L 294.8,302.3 L 292.2,300.6 L 291.5,304.7 L 287.8,307.2 L 287.1,304.7 L 284.3,305.2 L 284.8,303.1 L 282.5,303.3 L 282.8,299.1 L 279.5,300.3 L 276.7,299.2 L 275.9,294.9 L 274.2,294.1 L 274.4,290.6 L 272.6,288.6 L 270.6,287.5 L 264.4,289.7 L 260.2,287.1 L 259.7,285.3 L 262.0,282.0 L 259.6,281.0 L 257.9,277.1 L 261.1,275.3 L 259.8,273.0 L 262.2,264.1 L 260.0,263.7 L 258.9,259.2 L 264.1,255.4 L 264.6,251.7 L 267.3,252.4 L 273.5,248.6 L 272.1,247.6 L 271.3,249.5 L 269.2,248.8 L 268.7,244.5 L 266.5,244.2 L 266.4,241.8 L 264.5,242.0 L 264.5,240.6 L 269.7,237.7 L 267.5,234.3 L 270.2,234.0 L 273.1,228.8 L 277.1,230.4 L 279.8,228.4 L 280.6,230.5 L 277.7,233.0 L 278.7,234.3 L 286.5,234.5 L 292.2,241.0 L 299.3,238.5 L 299.7,241.2 L 298.3,243.4 L 300.6,246.8 L 300.1,249.4 L 303.7,254.3 L 302.1,258.1 L 305.2,261.4 L 305.2,269.5 L 309.0,271.9 L 309.0,275.4 L 310.1,273.0 L 312.6,272.2 L 317.7,277.8 L 321.2,275.5 L 321.7,276.7 L 321.6,281.8 L 319.2,282.4 L 317.5,289.0 Z', cx:283.3, cy:266.8 },
+  mar: { d:'M 286.6,234.6 L 278.7,234.3 L 277.7,233.0 L 280.4,230.8 L 280.5,228.8 L 275.2,230.2 L 271.9,227.3 L 274.5,224.4 L 277.0,224.1 L 277.5,221.3 L 277.9,224.6 L 278.8,224.6 L 278.6,222.7 L 280.5,222.7 L 276.3,219.2 L 276.4,217.3 L 281.3,215.9 L 282.0,212.2 L 285.5,210.8 L 288.5,212.9 L 290.8,211.6 L 292.3,215.6 L 294.7,215.5 L 297.6,212.5 L 298.3,206.3 L 305.7,209.2 L 323.6,224.5 L 331.5,228.9 L 333.9,227.6 L 339.5,232.6 L 339.4,235.7 L 348.4,256.6 L 353.2,273.9 L 344.1,276.3 L 341.3,279.4 L 335.2,278.8 L 333.3,283.8 L 328.6,286.9 L 323.6,283.6 L 318.9,284.0 L 322.5,279.3 L 321.2,275.6 L 317.7,277.8 L 312.6,272.2 L 310.1,273.0 L 309.0,275.4 L 309.0,271.9 L 305.2,269.5 L 305.2,261.4 L 302.1,258.1 L 303.7,254.3 L 300.1,249.4 L 300.6,246.8 L 298.3,243.4 L 299.7,241.2 L 299.4,238.6 L 292.2,241.0 L 286.6,234.6 Z M 283.0,228.9 L 283.0,230.0 L 283.4,230.0 L 283.0,228.9 Z', cx:321.5, cy:245.1 },
+  laz: { d:'M 254.1,279.4 L 256.0,277.4 L 258.4,277.8 L 259.6,281.0 L 262.1,282.6 L 259.5,285.8 L 264.4,289.7 L 270.6,287.5 L 272.6,288.6 L 274.4,290.6 L 274.2,294.1 L 275.9,294.9 L 276.7,299.2 L 279.5,300.3 L 282.8,299.1 L 282.5,303.3 L 284.8,303.1 L 284.3,305.2 L 287.1,304.7 L 287.8,307.2 L 291.5,304.7 L 292.2,300.6 L 294.8,302.3 L 297.9,300.5 L 296.5,298.6 L 305.0,294.7 L 304.9,291.5 L 316.9,289.5 L 319.0,284.0 L 325.1,284.7 L 327.5,289.3 L 329.3,289.7 L 328.6,292.9 L 323.9,294.3 L 319.1,293.2 L 317.4,296.1 L 318.5,300.0 L 315.6,302.2 L 319.2,305.6 L 317.3,307.7 L 328.0,318.8 L 321.8,322.1 L 314.2,318.9 L 314.1,321.2 L 311.5,322.4 L 311.3,327.0 L 313.1,329.3 L 315.0,328.5 L 327.2,334.8 L 328.0,341.6 L 329.7,340.5 L 337.0,345.5 L 341.3,342.0 L 344.4,342.7 L 346.1,345.9 L 353.4,347.8 L 356.6,351.9 L 358.5,360.0 L 355.9,361.9 L 356.1,363.9 L 350.6,366.7 L 352.0,374.3 L 346.0,379.0 L 339.3,376.6 L 337.1,377.9 L 337.2,380.1 L 323.8,374.3 L 313.3,379.0 L 305.5,368.4 L 299.0,367.2 L 294.5,364.3 L 292.3,365.0 L 283.6,352.7 L 279.6,349.2 L 276.4,347.3 L 274.9,346.6 L 274.0,346.4 L 275.1,346.1 L 273.6,346.1 L 272.6,340.8 L 269.6,335.4 L 259.0,327.6 L 255.1,328.2 L 247.2,313.2 L 237.2,306.4 L 238.9,302.5 L 245.0,302.7 L 244.9,299.4 L 242.3,297.6 L 243.3,294.4 L 246.2,294.5 L 250.6,292.0 L 251.2,289.9 L 253.8,289.6 L 252.7,285.8 L 254.5,283.2 L 251.0,280.7 L 252.1,278.6 L 254.1,279.4 Z M 293.5,346.0 L 294.1,346.7 L 293.6,345.9 L 293.5,346.0 Z M 284.5,336.4 L 284.2,336.0 L 284.0,336.2 L 284.5,336.4 Z', cx:286.8, cy:328.9 },
+  abr: { d:'M 354.4,349.7 L 352.1,346.7 L 346.1,345.9 L 344.4,342.7 L 340.6,342.0 L 337.0,345.5 L 329.7,340.5 L 328.0,341.6 L 327.3,334.9 L 315.0,328.5 L 313.1,329.3 L 311.0,325.4 L 314.2,318.9 L 321.8,322.1 L 328.0,318.8 L 317.3,307.7 L 319.2,305.6 L 315.6,302.2 L 318.5,300.0 L 317.4,296.1 L 319.1,293.2 L 328.1,293.6 L 329.4,289.9 L 326.5,288.1 L 327.0,286.4 L 330.7,286.2 L 331.2,284.1 L 333.3,283.8 L 335.2,278.8 L 341.3,279.4 L 343.4,276.7 L 351.5,273.8 L 353.4,274.0 L 357.0,285.6 L 363.0,295.6 L 369.4,302.4 L 375.6,306.6 L 381.2,314.3 L 390.7,318.9 L 391.0,323.5 L 393.9,325.7 L 393.0,327.4 L 394.0,328.0 L 380.2,345.1 L 378.6,345.0 L 378.0,340.1 L 374.9,337.6 L 373.3,338.7 L 370.5,335.7 L 364.1,341.0 L 366.3,345.9 L 365.3,344.8 L 362.9,346.0 L 362.2,348.5 L 360.4,346.6 L 358.0,350.1 L 354.4,349.7 Z', cx:349.6, cy:311.0 },
+  mol: { d:'M 380.9,368.9 L 368.5,361.7 L 365.3,361.5 L 364.9,362.9 L 362.9,361.1 L 360.9,364.9 L 362.5,368.5 L 359.2,368.3 L 355.9,361.9 L 358.5,360.1 L 357.4,359.1 L 358.4,358.1 L 357.1,356.8 L 357.7,354.8 L 354.4,349.7 L 358.0,350.1 L 360.4,346.6 L 362.2,348.5 L 362.9,346.0 L 365.3,344.8 L 366.3,345.9 L 364.1,341.0 L 370.5,335.7 L 373.3,338.7 L 374.9,337.6 L 378.0,340.1 L 378.6,345.0 L 380.2,345.1 L 393.9,328.2 L 393.0,327.4 L 393.9,325.7 L 403.9,329.8 L 410.7,334.7 L 408.8,344.7 L 409.9,347.7 L 411.9,348.4 L 405.4,353.8 L 402.3,352.3 L 401.1,354.0 L 401.3,359.8 L 404.6,362.4 L 397.5,366.3 L 394.1,364.5 L 393.2,366.7 L 389.4,367.1 L 385.6,370.1 L 383.8,368.3 L 380.9,368.9 Z', cx:386.6, cy:348.0 },
+  cam: { d:'M 363.1,361.1 L 364.9,362.9 L 365.3,361.5 L 370.3,362.4 L 385.6,370.1 L 389.4,367.1 L 393.2,366.7 L 394.1,364.5 L 397.5,366.3 L 404.6,362.4 L 409.0,366.0 L 408.9,368.4 L 407.0,369.6 L 407.6,372.1 L 410.4,373.0 L 411.3,375.3 L 417.2,377.3 L 415.8,378.2 L 416.6,380.5 L 414.1,382.4 L 416.7,386.3 L 421.5,387.6 L 423.1,386.3 L 430.0,389.6 L 431.2,393.2 L 429.1,398.8 L 425.9,401.3 L 420.9,400.3 L 422.0,403.2 L 420.0,403.3 L 422.5,405.8 L 422.2,410.3 L 428.0,414.1 L 425.4,417.5 L 429.6,420.1 L 429.6,425.1 L 437.7,432.1 L 438.5,436.0 L 442.2,438.7 L 441.7,441.9 L 438.7,443.3 L 437.5,448.4 L 434.9,450.9 L 436.1,452.4 L 429.2,451.2 L 424.0,456.4 L 419.1,453.8 L 417.0,454.4 L 417.0,451.2 L 410.5,445.0 L 406.1,445.1 L 403.8,442.1 L 400.0,440.5 L 404.2,431.3 L 399.2,420.2 L 394.6,414.3 L 392.4,413.2 L 389.7,416.0 L 386.6,415.1 L 384.1,417.4 L 380.1,416.4 L 376.9,417.5 L 372.4,420.1 L 373.1,416.3 L 379.7,412.1 L 378.6,408.8 L 375.8,408.1 L 372.4,404.3 L 371.5,403.5 L 370.1,402.7 L 367.7,403.7 L 367.6,403.8 L 367.6,403.8 L 367.5,403.9 L 367.6,403.9 L 367.6,403.9 L 367.7,403.9 L 366.9,405.0 L 366.9,405.5 L 366.0,406.0 L 364.8,406.0 L 364.8,404.6 L 362.1,403.5 L 360.5,404.3 L 361.4,406.9 L 359.1,406.1 L 358.0,397.6 L 346.0,379.0 L 352.0,374.3 L 350.7,366.7 L 355.5,363.8 L 357.5,364.6 L 359.2,368.3 L 362.4,368.7 L 360.9,364.9 L 363.1,361.1 Z', cx:399.8, cy:408.4 },
+  pug: { d:'M 408.9,368.4 L 408.9,365.7 L 401.4,359.9 L 401.1,354.0 L 402.3,352.3 L 405.4,353.8 L 411.9,348.4 L 409.9,347.7 L 408.8,344.7 L 410.7,334.7 L 423.4,336.3 L 455.3,333.8 L 459.6,337.3 L 460.5,343.1 L 446.8,354.1 L 446.7,359.0 L 449.3,363.9 L 478.7,379.9 L 501.1,388.1 L 511.6,394.7 L 520.9,403.7 L 537.9,412.4 L 544.7,414.1 L 542.1,415.6 L 545.4,415.0 L 549.3,422.8 L 556.5,427.6 L 565.4,437.3 L 570.0,449.1 L 568.2,451.0 L 567.9,453.1 L 566.0,454.3 L 564.7,457.2 L 562.9,468.8 L 555.1,466.0 L 545.8,457.2 L 546.3,453.8 L 544.2,452.4 L 546.0,449.0 L 542.1,444.4 L 541.1,439.9 L 539.0,438.0 L 522.3,437.3 L 508.0,430.2 L 510.4,428.1 L 510.0,426.8 L 503.7,423.2 L 498.2,424.7 L 491.4,430.6 L 489.1,427.1 L 485.2,425.7 L 485.6,412.6 L 484.1,411.7 L 485.5,411.0 L 482.6,408.8 L 482.1,409.5 L 478.5,407.8 L 478.3,409.5 L 476.6,408.6 L 476.7,410.3 L 474.9,407.9 L 470.2,411.4 L 463.4,404.1 L 460.9,398.1 L 459.0,397.5 L 457.0,399.4 L 450.2,395.6 L 452.6,393.5 L 453.2,390.7 L 449.1,386.0 L 445.2,384.2 L 441.5,387.4 L 431.8,386.8 L 429.8,389.5 L 422.9,386.2 L 421.5,387.6 L 418.0,387.1 L 414.1,383.2 L 416.6,380.5 L 415.8,378.2 L 417.2,377.3 L 411.3,375.3 L 410.4,373.0 L 407.6,372.1 L 407.0,369.6 L 408.9,368.4 Z M 481.6,408.3 L 481.6,408.6 L 481.8,408.4 L 481.6,408.3 Z', cx:490.5, cy:401.5 },
+  bas: { d:'M 425.4,417.5 L 428.0,414.1 L 422.2,410.3 L 422.5,405.8 L 420.0,403.3 L 422.0,403.2 L 420.9,400.3 L 425.9,401.3 L 429.1,398.8 L 431.1,394.2 L 429.6,388.5 L 430.6,387.4 L 440.4,387.7 L 445.2,384.2 L 449.1,386.0 L 453.2,390.7 L 452.6,393.5 L 450.2,395.6 L 457.0,399.4 L 459.0,397.5 L 460.9,398.1 L 463.4,404.1 L 470.2,411.4 L 474.9,407.9 L 476.7,410.3 L 476.6,408.6 L 478.3,409.5 L 478.6,407.8 L 485.5,411.0 L 484.1,411.7 L 485.6,412.6 L 485.2,425.7 L 489.1,427.1 L 492.1,430.8 L 481.7,448.4 L 471.2,446.8 L 470.1,454.8 L 467.2,459.8 L 467.9,462.2 L 464.0,459.9 L 461.4,460.4 L 461.4,462.4 L 458.8,460.9 L 453.6,462.4 L 451.7,458.5 L 452.8,456.2 L 446.5,457.0 L 444.3,455.4 L 439.8,460.6 L 436.0,454.0 L 434.6,453.2 L 436.1,452.4 L 434.9,450.9 L 437.5,448.4 L 437.8,444.6 L 441.7,441.9 L 442.2,438.7 L 438.5,436.0 L 437.7,432.1 L 429.6,425.1 L 429.6,420.1 L 425.4,417.5 Z', cx:457.5, cy:422.6 },
+  cal: { d:'M 450.1,489.3 L 445.5,484.0 L 442.7,476.1 L 440.5,466.2 L 441.4,465.3 L 441.5,464.6 L 439.8,460.6 L 440.7,458.3 L 442.9,455.7 L 452.4,456.1 L 451.7,458.5 L 453.6,462.4 L 458.8,460.9 L 461.4,462.4 L 461.4,460.4 L 464.0,459.9 L 467.8,462.2 L 467.2,459.8 L 470.1,454.8 L 471.2,446.8 L 476.3,448.4 L 480.8,447.7 L 481.7,448.4 L 479.5,453.3 L 480.9,458.5 L 474.4,468.5 L 474.6,471.6 L 476.3,473.2 L 475.7,476.7 L 480.5,479.6 L 487.6,479.7 L 492.1,484.8 L 499.6,488.3 L 500.9,491.1 L 505.8,493.5 L 503.6,499.4 L 503.4,502.8 L 505.4,505.7 L 503.5,511.9 L 505.3,515.8 L 508.1,517.1 L 502.8,525.4 L 496.2,522.6 L 488.8,524.8 L 480.3,530.1 L 476.5,536.8 L 478.6,550.3 L 477.9,555.1 L 473.3,560.2 L 464.9,565.2 L 459.1,573.1 L 458.1,579.6 L 454.4,586.2 L 440.2,586.8 L 436.2,584.4 L 434.2,581.1 L 435.2,579.1 L 433.9,575.7 L 435.1,573.1 L 434.1,567.5 L 442.4,563.1 L 446.9,552.1 L 448.1,547.2 L 443.2,542.7 L 443.6,541.0 L 450.7,536.1 L 457.8,536.4 L 460.2,534.0 L 461.7,529.0 L 461.5,523.5 L 458.7,521.7 L 456.0,516.7 L 453.7,499.9 L 450.1,489.3 Z', cx:481.9, cy:516.9 },
+  sic: { d:'M 305.7,580.0 L 313.7,576.0 L 312.5,572.8 L 315.1,569.6 L 319.1,570.9 L 325.0,567.4 L 327.3,570.1 L 328.2,574.7 L 335.4,574.5 L 336.8,579.1 L 345.2,583.4 L 358.9,579.0 L 360.2,580.4 L 370.7,581.1 L 381.7,579.0 L 387.1,577.0 L 392.4,571.2 L 394.2,572.0 L 400.3,569.5 L 408.8,574.0 L 414.2,569.8 L 415.1,564.5 L 415.6,567.9 L 418.0,568.6 L 429.7,562.6 L 435.0,564.8 L 431.7,566.1 L 430.5,569.6 L 431.4,569.4 L 427.5,576.9 L 414.3,596.9 L 412.6,608.2 L 409.7,611.1 L 409.0,614.0 L 408.5,613.0 L 408.9,624.4 L 413.0,626.9 L 414.0,626.0 L 415.8,629.0 L 416.4,629.1 L 414.9,629.3 L 414.8,630.8 L 414.3,628.9 L 413.0,629.5 L 413.0,632.4 L 413.9,634.8 L 415.2,634.4 L 415.8,635.3 L 414.6,635.4 L 415.4,637.2 L 418.2,637.7 L 417.2,641.9 L 420.1,643.9 L 417.2,644.0 L 411.5,649.8 L 408.7,657.0 L 410.1,663.2 L 410.9,664.2 L 407.9,666.6 L 405.1,663.2 L 402.2,663.7 L 398.4,661.3 L 393.9,663.1 L 380.4,657.8 L 374.9,646.7 L 368.6,640.3 L 360.9,637.5 L 351.4,638.0 L 348.9,635.4 L 341.3,632.3 L 336.2,626.5 L 331.2,625.8 L 325.2,621.6 L 318.0,613.5 L 311.0,613.3 L 306.2,608.1 L 294.7,609.2 L 291.5,604.1 L 287.4,602.9 L 285.2,600.2 L 285.1,597.5 L 283.0,593.9 L 284.7,593.0 L 285.9,589.5 L 284.6,587.3 L 287.5,580.9 L 286.1,580.5 L 289.8,577.2 L 293.4,576.6 L 294.1,574.5 L 296.5,574.7 L 297.5,569.6 L 299.2,570.3 L 301.2,576.4 L 305.7,580.0 Z', cx:365.3, cy:617.8 },
+  sar: { d:'M 93.6,430.1 L 88.6,418.6 L 84.0,419.9 L 85.0,418.0 L 83.8,417.0 L 82.4,420.6 L 81.8,419.4 L 81.5,416.6 L 83.5,415.6 L 84.3,412.9 L 81.0,409.8 L 85.2,400.1 L 82.9,397.1 L 84.1,394.8 L 88.9,402.3 L 98.0,404.2 L 102.5,402.9 L 107.6,398.3 L 111.9,397.9 L 116.1,391.2 L 122.4,385.1 L 128.9,383.2 L 129.6,378.5 L 128.5,377.4 L 129.4,378.2 L 132.8,376.7 L 132.9,377.5 L 135.0,378.6 L 134.8,380.8 L 135.2,379.2 L 135.4,380.8 L 137.4,381.3 L 138.9,379.9 L 139.2,381.4 L 141.7,381.8 L 140.8,383.0 L 142.1,383.4 L 142.6,386.6 L 143.7,383.9 L 145.8,384.1 L 146.2,383.1 L 147.2,385.8 L 148.4,385.7 L 145.6,392.4 L 148.2,390.6 L 147.9,392.7 L 149.8,391.5 L 153.1,393.2 L 150.5,392.8 L 149.2,394.0 L 148.8,397.5 L 146.4,397.1 L 145.4,397.5 L 145.5,398.5 L 149.5,399.3 L 152.1,398.0 L 150.7,399.9 L 153.1,402.2 L 153.7,401.7 L 154.4,402.6 L 156.0,402.7 L 154.1,403.3 L 153.4,406.5 L 157.0,413.1 L 157.1,418.1 L 159.2,421.6 L 160.8,422.6 L 157.7,431.3 L 154.0,434.5 L 151.1,439.9 L 151.6,444.5 L 156.4,451.0 L 154.1,456.8 L 155.5,460.3 L 153.9,462.1 L 154.6,465.0 L 152.2,477.7 L 152.2,489.7 L 149.9,496.5 L 151.6,500.1 L 149.1,502.1 L 149.0,507.7 L 146.4,512.7 L 145.4,510.4 L 142.4,511.0 L 135.8,505.3 L 131.6,504.4 L 129.2,507.3 L 126.3,505.2 L 122.2,511.1 L 123.9,515.2 L 122.9,518.5 L 114.9,526.3 L 108.7,522.6 L 105.9,524.2 L 106.2,525.2 L 104.8,527.2 L 105.1,525.3 L 103.2,525.4 L 104.0,522.6 L 102.2,521.3 L 101.6,516.3 L 98.8,514.8 L 96.6,515.1 L 95.6,520.6 L 93.6,521.1 L 91.2,512.6 L 94.7,511.8 L 96.5,515.0 L 97.7,513.4 L 92.0,505.1 L 95.2,500.3 L 92.2,495.2 L 94.1,491.9 L 92.8,489.1 L 96.8,481.0 L 95.6,471.0 L 98.3,473.9 L 101.5,464.4 L 97.8,461.5 L 95.2,464.8 L 93.4,461.9 L 94.2,454.8 L 92.4,453.6 L 97.9,450.4 L 96.1,444.7 L 97.4,438.6 L 96.3,435.8 L 92.8,434.2 L 93.6,430.1 Z', cx:125.3, cy:452.3 },
+};
+
+// base = national polling estimate (summer 2026, approx). mult = regional strength multiplier by macro-area.
+const PARTY_DB = {
+  meloni:   {label:'Giorgia Meloni', party:'Fratelli d\'Italia', base:27, mult:{Nord:1.00, ZonaRossa:0.70, Centro:1.20, Sud:1.05, Isole:0.95}},
+  schlein:  {label:'Elly Schlein', party:'Partito Democratico', base:21, mult:{Nord:0.90, ZonaRossa:1.50, Centro:0.95, Sud:0.70, Isole:0.75}},
+  conte:    {label:'Giuseppe Conte', party:'Movimento 5 Stelle', base:13, mult:{Nord:0.55, ZonaRossa:0.65, Centro:0.85, Sud:1.65, Isole:1.75}},
+  salvini:  {label:'Matteo Salvini', party:'Lega', base:6,  mult:{Nord:1.70, ZonaRossa:0.55, Centro:0.65, Sud:0.45, Isole:0.45}},
+  tajani:   {label:'Antonio Tajani', party:'Forza Italia', base:8,  mult:{Nord:0.85, ZonaRossa:0.80, Centro:1.00, Sud:1.25, Isole:1.20}},
+  vannacci: {label:'Roberto Vannacci', party:'Futuro Nazionale', base:6.5, mult:{Nord:1.25, ZonaRossa:0.75, Centro:1.00, Sud:0.85, Isole:0.85}},
+  renzi:    {label:'Matteo Renzi', party:'Italia Viva', base:2.3, mult:{Nord:0.70, ZonaRossa:1.90, Centro:0.90, Sud:0.50, Isole:0.50}},
+  calenda:  {label:'Carlo Calenda', party:'Azione', base:3.2, mult:{Nord:1.25, ZonaRossa:1.05, Centro:1.20, Sud:0.55, Isole:0.55}},
+  avs:      {label:'Fratoianni / Bonelli', party:'Alleanza Verdi e Sinistra', base:6.4, mult:{Nord:1.10, ZonaRossa:1.35, Centro:1.00, Sud:0.65, Isole:0.70}},
+};
+
+const ALIASES = {
+  meloni:'meloni', giorgia:'meloni',
+  schlein:'schlein', elly:'schlein',
+  conte:'conte', giuseppe:'conte',
+  salvini:'salvini',
+  tajani:'tajani',
+  vannacci:'vannacci',
+  renzi:'renzi',
+  calenda:'calenda',
+  fratoianni:'avs', bonelli:'avs',
+};
+
+const COLORS = ['#3FA9A2','#D65F4C','#C9A227','#6C7BD1','#8FB35C','#C46FB0','#4FA8DE','#B5533C'];
+const MACRO_LIST = ['Nord','ZonaRossa','Centro','Sud','Isole'];
+
+// generic political-area profiles, used for figures who aren't one of the 9 tracked party leaders
+const ORIENTATION_LABELS = {
+  destra:'Destra', centrodestra:'Centrodestra', centro:'Centro', centrosinistra:'Centrosinistra', sinistra:'Sinistra'
+};
+const ORIENTATION_PROFILES = {
+  destra:         {Nord:1.30, ZonaRossa:0.55, Centro:1.05, Sud:0.70, Isole:0.65},
+  centrodestra:   {Nord:1.00, ZonaRossa:0.75, Centro:1.10, Sud:1.05, Isole:0.95},
+  centro:         {Nord:1.05, ZonaRossa:1.00, Centro:1.05, Sud:0.75, Isole:0.70},
+  centrosinistra: {Nord:0.90, ZonaRossa:1.40, Centro:0.95, Sud:0.75, Isole:0.80},
+  sinistra:       {Nord:1.00, ZonaRossa:1.30, Centro:0.95, Sud:0.70, Isole:0.70},
+};
+// name-recognition tiers used as a proxy for national base when a real politician
+// isn't one of the 9 party leaders we have real polling for
+const FAME_TIER_BASE = { alto:16, medio:9.5, basso:5 };
+// non-political celebrities convert fame into a much lower hypothetical consensus —
+// name recognition isn't organized political support
+const CELEB_FAME_BASE = { alto:13, medio:8, basso:4 };
+const PARTY_LIST = Object.entries(PARTY_DB).map(([key,p]) => ({key, label:p.party}));
+const COALITION_LETTERS = ['A','B','C','D'];
+const COALITION_COLORS = { A:'#E0A63A', B:'#4F8FCF', C:'#B5533C', D:'#5FAE7A' };
+function flatMult(){ const m={}; MACRO_LIST.forEach(x=>m[x]=1); return m; }
+
+/* ---------- HELPERS ---------- */
+
+function normalize(str){
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+
+function hashStr(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) >>> 0; }
+  return h;
+}
+function seededRand(seed){
+  // simple LCG driven by seed, returns fn giving 0..1
+  let s = seed % 2147483647; if(s<=0) s += 2147483646;
+  return function(){ s = (s*16807) % 2147483647; return (s-1)/2147483646; };
+}
+
+// checks ONLY against our 9 hardcoded, real-polling party leaders
+function matchKnownPolitician(rawName){
+  const norm = normalize(rawName);
+  if(!norm) return null;
+  const words = norm.split(/\s+/);
+  for(const w of words){
+    if(ALIASES[w]){
+      const key = ALIASES[w];
+      const p = PARTY_DB[key];
+      return {label:p.party, base:p.base, mult:p.mult, note:p.label};
+    }
+  }
+  return null;
+}
+
+// deterministic pseudo-profile from name hash, used as the "no organized machine" baseline
+function independentProfile(rawName){
+  const norm = normalize(rawName);
+  const rnd = seededRand(hashStr(norm));
+  const base = 8 + rnd()*8; // 8..16
+  const mult = {};
+  MACRO_LIST.forEach(m => { mult[m] = 0.85 + rnd()*0.3; });
+  return {base, mult};
+}
+
+function fmtPct(n){ return n.toFixed(1) + '%'; }
+
+/* ---------- STATE ---------- */
+
+let candRows = []; // {id, inputEl, badgeEl, colorEl}
+let rowIdCounter = 0;
+
+const candListEl = document.getElementById('candList');
+const candCountEl = document.getElementById('candCount');
+const addBtn = document.getElementById('addBtn');
+const runBtn = document.getElementById('runBtn');
+const resetBtn = document.getElementById('resetBtn');
+const rerunBtn = document.getElementById('rerunBtn');
+const viewToggle = document.getElementById('viewToggle');
+const coalitionHint = document.getElementById('coalitionHint');
+const mapSvg = document.getElementById('mapSvg');
+const mapEmpty = document.getElementById('mapEmpty');
+const regionDetail = document.getElementById('regionDetail');
+const resultsPanel = document.getElementById('resultsPanel');
+const setupPanel = document.getElementById('setupPanel');
+
+let selectedPathEl = null;
+let simState = null;      // holds the full result of the last runSimulation() call
+let currentView = 'candidates'; // 'candidates' | 'coalitions'
+
+function addCandidateRow(prefill){
+  const id = 'r' + (rowIdCounter++);
+  const wrap = document.createElement('div');
+
+  const rowEl = document.createElement('div');
+  rowEl.className = 'cand-row';
+  const swatch = document.createElement('div');
+  swatch.className = 'cand-swatch';
+  swatch.style.background = COLORS[candRows.length % COLORS.length];
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.placeholder = 'Nome del candidato (es. Elly Schlein)';
+  if(prefill) input.value = prefill;
+
+  const rm = document.createElement('button');
+  rm.className = 'rm'; rm.type='button'; rm.textContent = '×';
+
+  rowEl.appendChild(swatch);
+  rowEl.appendChild(input);
+  rowEl.appendChild(rm);
+
+  const badge = document.createElement('div');
+  badge.className = 'badge-line-wrap';
+
+  const coalitionRow = document.createElement('div');
+  coalitionRow.className = 'coalition-row';
+  const coalLabel = document.createElement('span');
+  coalLabel.textContent = 'Coalizione:';
+  const coalSelect = document.createElement('select');
+  coalitionRow.appendChild(coalLabel);
+  coalitionRow.appendChild(coalSelect);
+
+  wrap.appendChild(rowEl);
+  wrap.appendChild(badge);
+  wrap.appendChild(coalitionRow);
+  candListEl.appendChild(wrap);
+
+  const row = { id, wrap, input, badge, swatch, coalitionRow, coalSelect, coalition:null, verification:null, assignment:null, lastCheckedVal:null };
+
+  rebuildCoalitionOptions(row);
+  coalSelect.addEventListener('change', () => { row.coalition = coalSelect.value || null; });
+
+  rm.onclick = () => removeCandidateRow(id);
+
+  input.addEventListener('input', () => {
+    if(input.value.trim() !== row.lastCheckedVal){
+      row.verification = null; row.assignment = null;
+    }
+    renderRowStatus(row);
+    refreshUI();
+  });
+  input.addEventListener('blur', () => {
+    const val = input.value.trim();
+    if(val && !matchKnownPolitician(val) && row.verification === null){
+      verifyCandidate(row);
+    }
+  });
+
+  candRows.push(row);
+  renderRowStatus(row);
+  refreshUI();
+}
+
+function removeCandidateRow(id){
+  const idx = candRows.findIndex(r => r.id === id);
+  if(idx === -1) return;
+  if(candRows.length <= 2) return; // minimum 2
+  candRows[idx].wrap.remove();
+  candRows.splice(idx, 1);
+  candRows.forEach((r,i) => r.swatch.style.background = COLORS[i % COLORS.length]);
+  refreshUI();
+}
+
+/* ---------- CANDIDATE VERIFICATION (via web-search-augmented API call) ---------- */
+
+async function verifyCandidate(row){
+  const name = row.input.value.trim();
+  if(!name) return;
+  row.lastCheckedVal = name;
+  row.verification = 'checking';
+  renderRowStatus(row);
+  refreshUI();
+
+  try {
+    const resp = await fetch(API_PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App-Secret': APP_SECRET },
+      body: JSON.stringify({
+        model: 'claude-sonnet-5',
+        max_tokens: 1000,
+        system: "Sei un motore di classificazione per un gioco di simulazione elettorale italiana. Ricevi un nome di persona e devi determinare, usando la ricerca web, se è: (1) un politico italiano attualmente attivo, (2) un'altra persona pubblica riconoscibile (sportivo, cantante, attore, personaggio del web, imprenditore, ecc.), oppure (3) una persona non identificabile con la ricerca. Rispondi ESCLUSIVAMENTE con un oggetto JSON valido, senza testo aggiuntivo, senza markdown, senza backtick attorno.",
+        messages: [{ role: 'user', content:
+          `Nome da classificare: "${name}".\n` +
+          `Rispondi con questo ESATTO formato JSON e nient'altro:\n` +
+          `{"type":"politician"|"public_figure"|"unknown","note":"breve descrizione in italiano, massimo 6 parole (es. 'ex calciatore, capitano Nazionale' oppure 'Ministro delle Infrastrutture')","coalition":"destra"|"centrodestra"|"centro"|"centrosinistra"|"sinistra"|null,"fame_tier":"alto"|"medio"|"basso"|null}\n` +
+          `Regole: usa "politician" solo se la persona è attualmente attiva nella politica italiana; usa "public_figure" se è una persona nota per altri motivi (sport, musica, cinema, TV, web, impresa, ecc.); usa "unknown" se non trovi informazioni sufficienti. Usa "coalition" solo se c'è un orientamento politico plausibile e verificabile da fonti pubbliche (per i politici indica l'area della sua coalizione; per i personaggi pubblici solo se hanno espresso pubblicamente un endorsement o un'affiliazione politica dichiarata, altrimenti null). Usa "fame_tier" sia per i politici sia per i personaggi pubblici, in base al riconoscimento pubblico e alla rilevanza mediatica attuale in Italia (lascialo null solo per "unknown").`
+        }],
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }]
+      })
+    });
+    const data = await resp.json();
+    const text = (data.content || []).map(b => b.type === 'text' ? b.text : '').join('\n');
+    const match = text.match(/\{[\s\S]*\}/);
+    if(!match) throw new Error('no-json');
+    const parsed = JSON.parse(match[0]);
+    if(!parsed.type) throw new Error('bad-json');
+    row.verification = parsed;
+    if(parsed.type !== 'politician'){
+      row.assignment = { mode: 'independent' };
+    }
+  } catch(err){
+    row.verification = 'error';
+    row.assignment = { mode: 'independent' };
+  }
+  renderRowStatus(row);
+  refreshUI();
+}
+
+/* ---------- ROW STATUS / ASSIGNMENT UI ---------- */
+
+function renderRowStatus(row){
+  const val = row.input.value.trim();
+  row.badge.innerHTML = '';
+  if(!val) return;
+
+  const known = matchKnownPolitician(val);
+  if(known){
+    const line = document.createElement('div');
+    line.className = 'badge-line known';
+    line.textContent = `${known.note} · ${known.label} · forza di partenza ${known.base}%`;
+    row.badge.appendChild(line);
+    return;
+  }
+
+  if(row.verification === null){
+    const line = document.createElement('div');
+    line.className = 'badge-line';
+    line.appendChild(document.createTextNode('Nome non tra i profili noti. '));
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'verify-btn'; btn.textContent = '🔍 Verifica candidato';
+    btn.onclick = () => verifyCandidate(row);
+    line.appendChild(btn);
+    row.badge.appendChild(line);
+    return;
+  }
+
+  if(row.verification === 'checking'){
+    const line = document.createElement('div');
+    line.className = 'badge-line checking';
+    line.textContent = '⏳ Ricerca in corso...';
+    row.badge.appendChild(line);
+    return;
+  }
+
+  if(row.verification === 'error'){
+    const line = document.createElement('div');
+    line.className = 'badge-line error';
+    line.appendChild(document.createTextNode('⚠️ Ricerca non riuscita. '));
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.className = 'verify-btn'; retry.textContent = 'Riprova';
+    retry.onclick = () => { row.verification = null; row.lastCheckedVal = null; renderRowStatus(row); refreshUI(); };
+    line.appendChild(retry);
+    row.badge.appendChild(line);
+    appendAssignmentControls(row, false, null);
+    return;
+  }
+
+  const v = row.verification;
+  if(v.type === 'politician'){
+    const base = FAME_TIER_BASE[v.fame_tier] || 7;
+    const coalitionLabel = v.coalition ? ORIENTATION_LABELS[v.coalition] : 'orientamento non chiaro';
+    const line = document.createElement('div');
+    line.className = 'badge-line known';
+    line.textContent = `Politico verificato · ${coalitionLabel} · forza stimata ${base}%${v.note ? ' · ' + v.note : ''}`;
+    row.badge.appendChild(line);
+    return;
+  }
+
+  const label = document.createElement('div');
+  label.className = 'badge-line';
+  if(v.type === 'public_figure'){
+    const famePct = CELEB_FAME_BASE[v.fame_tier] || independentProfile(val).base;
+    label.textContent = `Riconosciuto come: ${v.note || 'personaggio pubblico'} · consenso ipotetico stimato dalla fama: ${famePct.toFixed(1)}%`;
+  } else {
+    label.textContent = 'Non riconosciuto dalla ricerca';
+  }
+  row.badge.appendChild(label);
+  appendAssignmentControls(row, v.type === 'public_figure' && !!v.coalition, v.coalition);
+}
+
+function appendAssignmentControls(row, hasOrientation, coalition){
+  if(!row.assignment) row.assignment = { mode: 'independent' };
+  const wrap = document.createElement('div');
+  wrap.className = 'assign-controls';
+
+  const select = document.createElement('select');
+  select.className = 'assign-select';
+  const opts = [{ v: 'independent', t: 'Lista civica indipendente' }];
+  if(hasOrientation) opts.push({ v: 'orientation', t: `Assegna secondo l'orientamento rilevato (${ORIENTATION_LABELS[coalition]})` });
+  opts.push({ v: 'party', t: 'Scegli tu il partito' });
+  opts.push({ v: 'random', t: 'Assegna casualmente' });
+  opts.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o.v; opt.textContent = o.t;
+    if(row.assignment.mode === o.v) opt.selected = true;
+    select.appendChild(opt);
+  });
+  select.addEventListener('change', () => {
+    const mode = select.value;
+    if(mode === 'party'){
+      row.assignment = { mode: 'party', partyKey: PARTY_LIST[0].key };
+    } else if(mode === 'orientation'){
+      row.assignment = { mode: 'orientation', coalition };
+    } else if(mode === 'random'){
+      const pk = PARTY_LIST[Math.floor(Math.random() * PARTY_LIST.length)].key;
+      row.assignment = { mode: 'random', partyKey: pk };
+    } else {
+      row.assignment = { mode: 'independent' };
+    }
+    renderRowStatus(row);
+  });
+  wrap.appendChild(select);
+
+  if(row.assignment.mode === 'party'){
+    const partySelect = document.createElement('select');
+    partySelect.className = 'assign-select';
+    PARTY_LIST.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.key; opt.textContent = p.label;
+      if(row.assignment.partyKey === p.key) opt.selected = true;
+      partySelect.appendChild(opt);
+    });
+    partySelect.addEventListener('change', () => { row.assignment.partyKey = partySelect.value; });
+    wrap.appendChild(partySelect);
+  }
+  if(row.assignment.mode === 'random'){
+    const pLabel = PARTY_LIST.find(p => p.key === row.assignment.partyKey);
+    const tag = document.createElement('span');
+    tag.className = 'assign-random-tag';
+    tag.textContent = pLabel ? `→ ${pLabel.label}` : '';
+    wrap.appendChild(tag);
+  }
+
+  row.badge.appendChild(wrap);
+}
+
+/* ---------- resolve each row into a simulation-ready profile ---------- */
+
+function resolveCandidateProfile(row){
+  const name = row.input.value.trim();
+  const known = matchKnownPolitician(name);
+  if(known){
+    return { label: known.note, party: known.label, base: known.base, mult: known.mult };
+  }
+
+  const v = row.verification;
+  if(v && typeof v === 'object' && v.type === 'politician'){
+    const base = FAME_TIER_BASE[v.fame_tier] || 7;
+    const mult = v.coalition ? ORIENTATION_PROFILES[v.coalition] : flatMult();
+    const partyLabel = v.coalition ? `${ORIENTATION_LABELS[v.coalition]} (politico verificato)` : 'Politico indipendente';
+    return { label: v.note || partyLabel, party: partyLabel, base, mult };
+  }
+
+  const ip = independentProfile(name);
+  const assignment = row.assignment || { mode: 'independent' };
+  const tag = (v && typeof v === 'object' && v.note) ? v.note : null;
+  // public figures get a fame-derived hypothetical consensus instead of the flat independent baseline
+  const isFamousNonPolitician = v && typeof v === 'object' && v.type === 'public_figure';
+  const famedBase = isFamousNonPolitician ? (CELEB_FAME_BASE[v.fame_tier] || ip.base) : ip.base;
+
+  if(assignment.mode === 'party' || assignment.mode === 'random'){
+    const p = PARTY_DB[assignment.partyKey];
+    return { label: tag ? `${tag} · corre con ${p.party}` : `Corre con ${p.party}`, party: p.party, base: famedBase, mult: p.mult };
+  }
+  if(assignment.mode === 'orientation'){
+    const mult = ORIENTATION_PROFILES[assignment.coalition];
+    const areaLabel = `Area ${ORIENTATION_LABELS[assignment.coalition]}`;
+    return { label: tag ? `${tag} · ${areaLabel}` : areaLabel, party: areaLabel, base: famedBase, mult };
+  }
+  return { label: tag ? `${tag} · lista civica indipendente` : 'Lista civica indipendente', party: 'Lista civica indipendente', base: famedBase, mult: ip.mult };
+}
+
+function rebuildCoalitionOptions(row){
+  const prev = row.coalition;
+  row.coalSelect.innerHTML = '';
+  const noneOpt = document.createElement('option');
+  noneOpt.value = ''; noneOpt.textContent = 'Nessuna coalizione';
+  row.coalSelect.appendChild(noneOpt);
+  COALITION_LETTERS.forEach(letter => {
+    const opt = document.createElement('option');
+    opt.value = letter; opt.textContent = 'Coalizione ' + letter;
+    row.coalSelect.appendChild(opt);
+  });
+  row.coalSelect.value = prev || '';
+}
+
+function refreshUI(){
+  candCountEl.textContent = `(${candRows.length})`;
+  const allNamed = candRows.every(r => r.input.value.trim().length > 0);
+  const anyChecking = candRows.some(r => r.verification === 'checking');
+  runBtn.disabled = candRows.length < 2 || !allNamed || anyChecking;
+
+  const showCoalitions = candRows.length >= 3;
+  coalitionHint.style.display = showCoalitions ? 'block' : 'none';
+  candRows.forEach(r => { r.coalitionRow.style.display = showCoalitions ? 'flex' : 'none'; });
+}
+
+addBtn.addEventListener('click', () => { if(candRows.length < 8) addCandidateRow(); });
+resetBtn.addEventListener('click', () => {
+  resultsPanel.style.display = 'none';
+  mapEmpty.style.display = 'block';
+  resetBtn.style.display = 'none';
+  viewToggle.style.display = 'none';
+  currentView = 'candidates';
+  setupPanel.style.display = '';
+  buildEmptyMap();
+});
+rerunBtn.addEventListener('click', () => { if(simState) runSimulation(); });
+viewToggle.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-view]');
+  if(!btn) return;
+  setView(btn.dataset.view);
+});
+
+/* ---------- MAP RENDERING ---------- */
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+function buildEmptyMap(){
+  mapSvg.innerHTML = '';
+  simState = null;
+  selectedPathEl = null;
+  regionDetail.innerHTML = '';
+  REGIONS.forEach(r => {
+    const geo = REGION_PATHS[r.id];
+    if(!geo) return;
+    const path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', geo.d);
+    path.setAttribute('class', 'region');
+    path.id = 'region-' + r.id;
+    const title = document.createElementNS(SVGNS, 'title');
+    title.textContent = r.name;
+    path.appendChild(title);
+    path.addEventListener('click', () => selectRegion(r.id));
+    mapSvg.appendChild(path);
+  });
+}
+
+function selectRegion(id){
+  const region = REGIONS.find(r => r.id === id);
+  if(!region) return;
+  if(selectedPathEl) selectedPathEl.classList.remove('selected');
+  selectedPathEl = document.getElementById('region-' + id);
+  if(selectedPathEl) selectedPathEl.classList.add('selected');
+
+  if(!simState){
+    regionDetail.innerHTML = `<div class="rd-name">${region.name}</div>
+      <div class="rd-hint">Area: ${region.macro} · popolazione ≈ ${region.pop} mln. Avvia la simulazione per vedere il risultato qui.</div>`;
+    return;
+  }
+  const vs = simState[currentView];
+  const rr = vs.regionResults.find(x => x.region.id === id);
+  if(!rr) return;
+  let rowsHtml = '';
+  vs.items.forEach((it,i) => {
+    rowsHtml += `<div class="rd-row"><span class="rd-dot" style="background:${it.color}"></span>${it.name}: ${fmtPct(rr.pcts[i])}</div>`;
+  });
+  const winnerItem = vs.items[rr.winnerIdx];
+  regionDetail.innerHTML = `<div class="rd-name">${region.name}</div>
+    <div class="rd-hint" style="margin-bottom:8px;">${region.macro} · vince ${winnerItem.name}</div>
+    ${rowsHtml}`;
+}
+
+/* ---------- SIMULATION ---------- */
+
+function runSimulation(){
+  const names = candRows.map(r => r.input.value.trim()).filter(Boolean);
+  if(names.length < 2){ alert('Inserisci almeno due candidati.'); return; }
+  if(candRows.some(r => r.verification === 'checking')){ alert('Attendi il completamento della ricerca in corso.'); return; }
+
+  const candidates = candRows.map((row,i) => {
+    const p = resolveCandidateProfile(row);
+    return { name: row.input.value.trim(), color: COLORS[i % COLORS.length], coalition: row.coalition, ...p };
+  });
+
+  // group candidates into coalitions (candidates with no coalition become solo "groups of one")
+  const groupMap = {};
+  candidates.forEach((c,i) => {
+    const gkey = c.coalition ? ('coal:' + c.coalition) : ('solo:' + i);
+    if(!groupMap[gkey]) groupMap[gkey] = { key: gkey, letter: c.coalition || null, memberIdx: [] };
+    groupMap[gkey].memberIdx.push(i);
+  });
+  const groups = Object.values(groupMap).map(g => {
+    if(g.letter){
+      g.color = COALITION_COLORS[g.letter] || '#999';
+      g.name = `Coalizione ${g.letter} (${g.memberIdx.map(i => candidates[i].name).join(', ')})`;
+    } else {
+      g.color = candidates[g.memberIdx[0]].color;
+      g.name = candidates[g.memberIdx[0]].name;
+    }
+    return g;
+  });
+  const hasCoalitions = candRows.length >= 3 && groups.some(g => g.letter && g.memberIdx.length >= 2);
+
+  const candRegionResults = [];
+  const coalRegionResults = [];
+  const candWeighted = candidates.map(() => 0);
+  const candWon = candidates.map(() => 0);
+  const groupWeighted = groups.map(() => 0);
+  const groupWon = groups.map(() => 0);
+  let totalPop = 0;
+
+  REGIONS.forEach(region => {
+    totalPop += region.pop;
+    const scores = candidates.map(c => {
+      const mult = c.mult[region.macro] !== undefined ? c.mult[region.macro] : 1;
+      const noise = 0.8 + Math.random() * 0.4; // ±20%
+      return Math.max(0.001, c.base * mult * noise);
+    });
+    const sumScores = scores.reduce((a,b) => a+b, 0);
+    const pcts = scores.map(s => s / sumScores * 100);
+
+    let winIdx = 0;
+    pcts.forEach((p,i) => { if(p > pcts[winIdx]) winIdx = i; });
+    candidates.forEach((c,i) => { candWeighted[i] += pcts[i] * region.pop; });
+    candWon[winIdx]++;
+    candRegionResults.push({ region, pcts, winnerIdx: winIdx });
+
+    const gPcts = groups.map(g => g.memberIdx.reduce((s,i) => s + pcts[i], 0));
+    let gWin = 0;
+    gPcts.forEach((p,i) => { if(p > gPcts[gWin]) gWin = i; });
+    groups.forEach((g,i) => { groupWeighted[i] += gPcts[i] * region.pop; });
+    groupWon[gWin]++;
+    coalRegionResults.push({ region, pcts: gPcts, winnerIdx: gWin });
+  });
+
+  const candNationalPct = candWeighted.map(w => w / totalPop);
+  const groupNationalPct = groupWeighted.map(w => w / totalPop);
+
+  let candWinnerIdx = 0;
+  candNationalPct.forEach((p,i) => { if(p > candNationalPct[candWinnerIdx]) candWinnerIdx = i; });
+  let groupWinnerIdx = 0;
+  groupNationalPct.forEach((p,i) => { if(p > groupNationalPct[groupWinnerIdx]) groupWinnerIdx = i; });
+
+  simState = {
+    hasCoalitions,
+    candidates:  { items: candidates, regionResults: candRegionResults, nationalPct: candNationalPct, won: candWon, winnerIdx: candWinnerIdx },
+    coalitions:  { items: groups,     regionResults: coalRegionResults, nationalPct: groupNationalPct, won: groupWon, winnerIdx: groupWinnerIdx },
+  };
+
+  viewToggle.style.display = hasCoalitions ? 'flex' : 'none';
+  if(!hasCoalitions) currentView = 'candidates';
+  setView(currentView);
+}
+
+/* ---------- RESULT RENDERING ---------- */
+
+function setView(view){
+  if(!simState) return;
+  if(view === 'coalitions' && !simState.hasCoalitions) view = 'candidates';
+  currentView = view;
+  Array.from(viewToggle.querySelectorAll('button')).forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  renderResults(view);
+}
+
+function renderResults(view){
+  const vs = simState[view];
+
+  mapEmpty.style.display = 'none';
+  resultsPanel.style.display = 'block';
+  resetBtn.style.display = 'block';
+  setupPanel.style.display = 'none';
+  if(selectedPathEl){ selectedPathEl.classList.remove('selected'); selectedPathEl = null; }
+
+  // color map regions
+  vs.regionResults.forEach(rr => {
+    const path = document.getElementById('region-' + rr.region.id);
+    if(!path) return;
+    path.classList.add('decided');
+    const winnerItem = vs.items[rr.winnerIdx];
+    path.style.fill = winnerItem.color;
+    const pct = Math.max(...rr.pcts);
+    const titleEl = path.querySelector('title');
+    if(titleEl) titleEl.textContent = `${rr.region.name}: vince ${winnerItem.name} con ${fmtPct(pct)}`;
+  });
+  regionDetail.innerHTML = `<div class="rd-hint">Tocca una regione sulla mappa per vedere il dettaglio dei voti.</div>`;
+
+  // winner banner
+  const banner = document.getElementById('winnerBanner');
+  banner.innerHTML = '';
+  const winnerItem = vs.items[vs.winnerIdx];
+  const bwrap = document.createElement('div');
+  bwrap.className = 'winner-banner';
+  const dot = document.createElement('div');
+  dot.className = 'winner-dot';
+  dot.style.background = winnerItem.color;
+  const txt = document.createElement('div');
+  txt.className = 'wtext';
+  txt.innerHTML = `<div class="name">${winnerItem.name} vince la simulazione</div>
+    <div class="desc">${fmtPct(vs.nationalPct[vs.winnerIdx])} del voto ponderato nazionale · ${vs.won[vs.winnerIdx]} regioni su 20</div>`;
+  bwrap.appendChild(dot); bwrap.appendChild(txt);
+  banner.appendChild(bwrap);
+
+  // bars
+  const barsEl = document.getElementById('bars');
+  barsEl.innerHTML = '';
+  const order = vs.items.map((it,i) => i).sort((a,b) => vs.nationalPct[b] - vs.nationalPct[a]);
+  order.forEach(i => {
+    const it = vs.items[i];
+    const rowEl = document.createElement('div');
+    rowEl.className = 'bar-row';
+    rowEl.innerHTML = `
+      <div class="lbl">${it.name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${vs.nationalPct[i]}%;background:${it.color}"></div></div>
+      <div class="bar-pct">${fmtPct(vs.nationalPct[i])}</div>
+    `;
+    barsEl.appendChild(rowEl);
+  });
+
+  // region table
+  const tbody = document.getElementById('regionTableBody');
+  tbody.innerHTML = '';
+  vs.regionResults
+    .slice()
+    .sort((a,b) => a.region.name.localeCompare(b.region.name))
+    .forEach(rr => {
+      const winnerItem = vs.items[rr.winnerIdx];
+      const pct = Math.max(...rr.pcts);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${rr.region.name}</td><td>${rr.region.macro}</td>
+        <td class="win" style="color:${winnerItem.color}">${winnerItem.name}</td>
+        <td>${fmtPct(pct)}</td>`;
+      tbody.appendChild(tr);
+    });
+}
+
+/* ---------- INIT ---------- */
+
+buildEmptyMap();
+addCandidateRow('Giorgia Meloni');
+addCandidateRow('Elly Schlein');
+runBtn.addEventListener('click', runSimulation);
+</script>
+</body>
+</html>
