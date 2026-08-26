@@ -394,7 +394,7 @@
     <details class="method-note">
       <summary>Come viene calcolata la "forza" di un candidato</summary>
       <div>
-        Se riconosco il cognome tra le figure politiche italiane attuali, uso una stima di partenza basata sui sondaggi nazionali del suo partito (estate 2026) e un profilo di forza per macro-area (Nord, "zona rossa" Emilia-Romagna/Toscana/Umbria/Marche, Centro-Lazio, Sud, Isole), derivato dalla geografia elettorale osservata alle politiche 2022. Nomi non riconosciuti localmente vengono sottoposti a una ricerca web: se emerge che si tratta di un politico, uso partito/area e una forza stimata dal suo grado di notorietà; se emerge che è un personaggio pubblico non politico (sportivo, cantante, celebrità, ecc.), gli assegno un consenso ipotetico basato sulla sua fama e puoi scegliere se farlo correre come lista civica, affiliarlo a un partito o a un'area politica rilevata dalla ricerca, oppure assegnarlo a caso; se la ricerca non trova nulla, puoi solo scegliere lista civica indipendente o un partito. In ogni regione applico poi una variazione casuale (±20%) per simulare l'incertezza reale di un voto. Il vincitore nazionale è calcolato sul voto ponderato per popolazione regionale, non sul semplice numero di regioni vinte.
+        Se riconosco il cognome tra le figure politiche italiane attuali, uso una stima di partenza basata sui sondaggi nazionali del suo partito (estate 2026) e un profilo di forza per macro-area (Nord, "zona rossa" Emilia-Romagna/Toscana/Umbria/Marche, Centro-Lazio, Sud, Isole), derivato dalla geografia elettorale osservata alle politiche 2022. Nomi non riconosciuti localmente vengono sottoposti a una ricerca web, che stima due cose separate: quanto la persona è conosciuta (fama) e quanto è percepita come un leader credibile e di carattere — combinandole ottengo un consenso di partenza variabile da 1% a 30%, non più un valore fisso. Se la ricerca riconosce un legame con una specifica regione italiana (nascita, carriera, legame pubblico noto), il candidato riceve un consenso extra solo in quella regione, ridotto se la fonte non era sicura del legame. Se emerge che è un personaggio pubblico non politico (sportivo, cantante, celebrità, ecc.), puoi scegliere se farlo correre come lista civica, affiliarlo a un partito o a un'area politica rilevata dalla ricerca, oppure assegnarlo a caso; se la ricerca non trova nulla, puoi solo scegliere lista civica indipendente o un partito. In ogni regione applico poi una variazione casuale (±20%) per simulare l'incertezza reale di un voto. Il vincitore nazionale è calcolato sul voto ponderato per popolazione regionale, non sul semplice numero di regioni vinte.
       </div>
     </details>
   </section>
@@ -528,16 +528,45 @@ const ORIENTATION_PROFILES = {
   centrosinistra: {Nord:0.90, ZonaRossa:1.40, Centro:0.95, Sud:0.75, Isole:0.80},
   sinistra:       {Nord:1.00, ZonaRossa:1.30, Centro:0.95, Sud:0.70, Isole:0.70},
 };
-// name-recognition tiers used as a proxy for national base when a real politician
-// isn't one of the 9 party leaders we have real polling for
-const FAME_TIER_BASE = { alto:16, medio:9.5, basso:5 };
-// non-political celebrities convert fame into a much lower hypothetical consensus —
-// name recognition isn't organized political support
-const CELEB_FAME_BASE = { alto:13, medio:8, basso:4 };
+// Per i candidati trovati dalla ricerca (non i 9 leader di partito noti, che hanno
+// polling reale): il consenso di partenza NON è più a fasce fisse, ma continuo da
+// 1% a 30%, combinando quanto sono conosciuti (fame_score) e quanto sono percepiti
+// come leader credibili/di carattere (leadership_score) — entrambi 0-100 dalla ricerca.
+function computeSearchedBase(fame_score, leadership_score){
+  const f = Math.max(0, Math.min(100, Number(fame_score) || 0));
+  const l = Math.max(0, Math.min(100, Number(leadership_score) || 0));
+  const combined = f * 0.6 + l * 0.4; // la fama pesa un po' più della leadership percepita
+  return Math.round((1 + (combined / 100) * 29) * 10) / 10; // 1.0 .. 30.0
+}
+
 const PARTY_LIST = Object.entries(PARTY_DB).map(([key,p]) => ({key, label:p.party}));
 const COALITION_LETTERS = ['A','B','C','D'];
 const COALITION_COLORS = { A:'#E0A63A', B:'#4F8FCF', C:'#B5533C', D:'#5FAE7A' };
 function flatMult(){ const m={}; MACRO_LIST.forEach(x=>m[x]=1); return m; }
+
+// Legame con una regione specifica: chi ha un legame riconosciuto con una regione
+// prende un consenso extra SOLO lì, oltre al normale profilo per macro-area.
+const HOME_REGION_BONUS_FACTOR = 1.6; // +60% nella propria regione, a piena credibilità
+const REGION_NAME_TO_ID = {};
+REGIONS.forEach(r => { REGION_NAME_TO_ID[normalize(r.name)] = r.id; });
+// alcuni alias comuni che il nome "ufficiale" abbreviato non copre
+REGION_NAME_TO_ID[normalize("Trentino-Alto Adige")] = 'taa';
+REGION_NAME_TO_ID[normalize("Friuli-Venezia Giulia")] = 'fvg';
+function resolveRegionId(regionName){
+  if(!regionName) return null;
+  return REGION_NAME_TO_ID[normalize(regionName)] || null;
+}
+
+// "Credibilità": quando la ricerca non è sicura della classificazione, il legame
+// regionale (moltiplicatore per macro-area) viene smorzato verso il valore neutro (1),
+// invece di applicarlo pieno come se fosse un dato certo.
+const CONFIDENCE_WEIGHT = { alta: 1, media: 0.55, bassa: 0.2 };
+function dampenMultByConfidence(mult, confidence){
+  const w = CONFIDENCE_WEIGHT[confidence] ?? 1; // dati vecchi senza "confidence" restano pieni
+  const out = {};
+  MACRO_LIST.forEach(area => { out[area] = 1 + (mult[area] - 1) * w; });
+  return out;
+}
 
 /* ---------- HELPERS ---------- */
 
@@ -582,6 +611,18 @@ function independentProfile(rawName){
 }
 
 function fmtPct(n){ return n.toFixed(1) + '%'; }
+
+// Prevents candidate names (user input) from being interpreted as HTML/JS
+// when inserted via innerHTML — e.g. a name like "<img src=x onerror=...>"
+// would otherwise execute instead of being displayed as plain text.
+function escapeHtml(str){
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 /* ---------- STATE ---------- */
 
@@ -701,8 +742,8 @@ async function verifyCandidate(row){
         messages: [{ role: 'user', content:
           `Nome da classificare: "${name}".\n` +
           `Rispondi con questo ESATTO formato JSON e nient'altro:\n` +
-          `{"type":"politician"|"public_figure"|"unknown","note":"breve descrizione in italiano, massimo 6 parole (es. 'ex calciatore, capitano Nazionale' oppure 'Ministro delle Infrastrutture')","coalition":"destra"|"centrodestra"|"centro"|"centrosinistra"|"sinistra"|null,"fame_tier":"alto"|"medio"|"basso"|null}\n` +
-          `Regole: usa "politician" solo se la persona è attualmente attiva nella politica italiana; usa "public_figure" se è una persona nota per altri motivi (sport, musica, cinema, TV, web, impresa, ecc.); usa "unknown" se non trovi informazioni sufficienti. Usa "coalition" solo se c'è un orientamento politico plausibile e verificabile da fonti pubbliche (per i politici indica l'area della sua coalizione; per i personaggi pubblici solo se hanno espresso pubblicamente un endorsement o un'affiliazione politica dichiarata, altrimenti null). Usa "fame_tier" sia per i politici sia per i personaggi pubblici, in base al riconoscimento pubblico e alla rilevanza mediatica attuale in Italia (lascialo null solo per "unknown").`
+          `{"type":"politician"|"public_figure"|"unknown","note":"breve descrizione in italiano, massimo 6 parole (es. 'ex calciatore, capitano Nazionale' oppure 'Ministro delle Infrastrutture')","coalition":"destra"|"centrodestra"|"centro"|"centrosinistra"|"sinistra"|null,"fame_score":0-100,"leadership_score":0-100,"region":"nome di UNA delle 20 regioni italiane standard (es. 'Sicilia', 'Lombardia')"|null,"confidence":"alta"|"media"|"bassa"}\n` +
+          `Regole: usa "politician" solo se la persona è attualmente attiva nella politica italiana; usa "public_figure" se è una persona nota per altri motivi (sport, musica, cinema, TV, web, impresa, ecc.); usa "unknown" se non trovi informazioni sufficienti (in tal caso metti fame_score e leadership_score a 0 e region a null). Usa "coalition" solo se c'è un orientamento politico plausibile e verificabile da fonti pubbliche (per i politici indica l'area della sua coalizione; per i personaggi pubblici solo se hanno espresso pubblicamente un endorsement o un'affiliazione politica dichiarata, altrimenti null). "fame_score" misura quanto la persona è conosciuta/riconoscibile in Italia oggi (0 = sconosciuto, 100 = notissimo a livello nazionale) — usa tutta la scala, non solo valori tondi o estremi. "leadership_score" misura, indipendentemente dalla fama, quanto la persona è percepita come un leader credibile e di carattere (capacità di guidare, autorevolezza, carisma) — anche qui usa tutta la scala. "region" indica la regione italiana di nascita, di residenza storica, o con cui la persona ha un legame pubblico forte e riconosciuto (es. squadra di una città, dialetto, carriera locale) — null se non c'è un legame chiaro con una singola regione. Usa "confidence" per indicare quanto sei sicuro della classificazione: "alta" se hai trovato fonti chiare e specifiche sulla persona, "media" se le fonti sono parziali o riguardano un omonimo probabile, "bassa" se stai indovinando con poche informazioni certe.`
         }],
         tools: [{ type: 'web_search_20250305', name: 'web_search' }]
       })
@@ -776,11 +817,13 @@ function renderRowStatus(row){
 
   const v = row.verification;
   if(v.type === 'politician'){
-    const base = FAME_TIER_BASE[v.fame_tier] || 7;
+    const base = computeSearchedBase(v.fame_score, v.leadership_score);
     const coalitionLabel = v.coalition ? ORIENTATION_LABELS[v.coalition] : 'orientamento non chiaro';
+    const confLabel = v.confidence ? ` · credibilità fonte: ${v.confidence}` : '';
+    const regionLabel = resolveRegionId(v.region) ? ` · legame con ${v.region}` : '';
     const line = document.createElement('div');
     line.className = 'badge-line known';
-    line.textContent = `Politico verificato · ${coalitionLabel} · forza stimata ${base}%${v.note ? ' · ' + v.note : ''}`;
+    line.textContent = `Politico verificato · ${coalitionLabel} · forza stimata ${base}%${confLabel}${regionLabel}${v.note ? ' · ' + v.note : ''}`;
     row.badge.appendChild(line);
     return;
   }
@@ -788,8 +831,9 @@ function renderRowStatus(row){
   const label = document.createElement('div');
   label.className = 'badge-line';
   if(v.type === 'public_figure'){
-    const famePct = CELEB_FAME_BASE[v.fame_tier] || independentProfile(val).base;
-    label.textContent = `Riconosciuto come: ${v.note || 'personaggio pubblico'} · consenso ipotetico stimato dalla fama: ${famePct.toFixed(1)}%`;
+    const famePct = computeSearchedBase(v.fame_score, v.leadership_score);
+    const regionLabel = resolveRegionId(v.region) ? ` · legame con ${v.region}` : '';
+    label.textContent = `Riconosciuto come: ${v.note || 'personaggio pubblico'} · consenso ipotetico stimato: ${famePct}%${regionLabel}`;
   } else {
     label.textContent = 'Non riconosciuto dalla ricerca';
   }
@@ -863,30 +907,37 @@ function resolveCandidateProfile(row){
   }
 
   const v = row.verification;
+  // Region tie (e.g. "nato in Sicilia", "legato alla Sardegna") applies as an extra
+  // boost on top of everything else, scaled down if the source wasn't confident about it.
+  const homeRegionId = (v && typeof v === 'object') ? resolveRegionId(v.region) : null;
+  const homeRegionConfidence = (v && typeof v === 'object') ? v.confidence : null;
+
   if(v && typeof v === 'object' && v.type === 'politician'){
-    const base = FAME_TIER_BASE[v.fame_tier] || 7;
-    const mult = v.coalition ? ORIENTATION_PROFILES[v.coalition] : flatMult();
+    const base = computeSearchedBase(v.fame_score, v.leadership_score);
+    const rawMult = v.coalition ? ORIENTATION_PROFILES[v.coalition] : flatMult();
+    const mult = v.coalition ? dampenMultByConfidence(rawMult, v.confidence) : rawMult;
     const partyLabel = v.coalition ? `${ORIENTATION_LABELS[v.coalition]} (politico verificato)` : 'Politico indipendente';
-    return { label: v.note || partyLabel, party: partyLabel, base, mult };
+    return { label: v.note || partyLabel, party: partyLabel, base, mult, homeRegionId, homeRegionConfidence };
   }
 
   const ip = independentProfile(name);
   const assignment = row.assignment || { mode: 'independent' };
   const tag = (v && typeof v === 'object' && v.note) ? v.note : null;
-  // public figures get a fame-derived hypothetical consensus instead of the flat independent baseline
+  // public figures get a fame+leadership-derived hypothetical consensus (1-30%)
+  // instead of the flat independent baseline
   const isFamousNonPolitician = v && typeof v === 'object' && v.type === 'public_figure';
-  const famedBase = isFamousNonPolitician ? (CELEB_FAME_BASE[v.fame_tier] || ip.base) : ip.base;
+  const famedBase = isFamousNonPolitician ? computeSearchedBase(v.fame_score, v.leadership_score) : ip.base;
 
   if(assignment.mode === 'party' || assignment.mode === 'random'){
     const p = PARTY_DB[assignment.partyKey];
-    return { label: tag ? `${tag} · corre con ${p.party}` : `Corre con ${p.party}`, party: p.party, base: famedBase, mult: p.mult };
+    return { label: tag ? `${tag} · corre con ${p.party}` : `Corre con ${p.party}`, party: p.party, base: famedBase, mult: p.mult, homeRegionId, homeRegionConfidence };
   }
   if(assignment.mode === 'orientation'){
     const mult = ORIENTATION_PROFILES[assignment.coalition];
     const areaLabel = `Area ${ORIENTATION_LABELS[assignment.coalition]}`;
-    return { label: tag ? `${tag} · ${areaLabel}` : areaLabel, party: areaLabel, base: famedBase, mult };
+    return { label: tag ? `${tag} · ${areaLabel}` : areaLabel, party: areaLabel, base: famedBase, mult, homeRegionId, homeRegionConfidence };
   }
-  return { label: tag ? `${tag} · lista civica indipendente` : 'Lista civica indipendente', party: 'Lista civica indipendente', base: famedBase, mult: ip.mult };
+  return { label: tag ? `${tag} · lista civica indipendente` : 'Lista civica indipendente', party: 'Lista civica indipendente', base: famedBase, mult: ip.mult, homeRegionId, homeRegionConfidence };
 }
 
 function rebuildCoalitionOptions(row){
@@ -972,11 +1023,11 @@ function selectRegion(id){
   if(!rr) return;
   let rowsHtml = '';
   vs.items.forEach((it,i) => {
-    rowsHtml += `<div class="rd-row"><span class="rd-dot" style="background:${it.color}"></span>${it.name}: ${fmtPct(rr.pcts[i])}</div>`;
+    rowsHtml += `<div class="rd-row"><span class="rd-dot" style="background:${it.color}"></span>${escapeHtml(it.name)}: ${fmtPct(rr.pcts[i])}</div>`;
   });
   const winnerItem = vs.items[rr.winnerIdx];
   regionDetail.innerHTML = `<div class="rd-name">${region.name}</div>
-    <div class="rd-hint" style="margin-bottom:8px;">${region.macro} · vince ${winnerItem.name}</div>
+    <div class="rd-hint" style="margin-bottom:8px;">${region.macro} · vince ${escapeHtml(winnerItem.name)}</div>
     ${rowsHtml}`;
 }
 
@@ -1022,7 +1073,12 @@ function runSimulation(){
   REGIONS.forEach(region => {
     totalPop += region.pop;
     const scores = candidates.map(c => {
-      const mult = c.mult[region.macro] !== undefined ? c.mult[region.macro] : 1;
+      let mult = c.mult[region.macro] !== undefined ? c.mult[region.macro] : 1;
+      // extra boost in a candidate's own region, scaled by how sure the search was about the tie
+      if(c.homeRegionId && c.homeRegionId === region.id){
+        const w = CONFIDENCE_WEIGHT[c.homeRegionConfidence] ?? 1;
+        mult *= 1 + (HOME_REGION_BONUS_FACTOR - 1) * w;
+      }
       const noise = 0.8 + Math.random() * 0.4; // ±20%
       return Math.max(0.001, c.base * mult * noise);
     });
@@ -1105,7 +1161,7 @@ function renderResults(view){
   dot.style.background = winnerItem.color;
   const txt = document.createElement('div');
   txt.className = 'wtext';
-  txt.innerHTML = `<div class="name">${winnerItem.name} vince la simulazione</div>
+  txt.innerHTML = `<div class="name">${escapeHtml(winnerItem.name)} vince la simulazione</div>
     <div class="desc">${fmtPct(vs.nationalPct[vs.winnerIdx])} del voto ponderato nazionale · ${vs.won[vs.winnerIdx]} regioni su 20</div>`;
   bwrap.appendChild(dot); bwrap.appendChild(txt);
   banner.appendChild(bwrap);
@@ -1119,7 +1175,7 @@ function renderResults(view){
     const rowEl = document.createElement('div');
     rowEl.className = 'bar-row';
     rowEl.innerHTML = `
-      <div class="lbl">${it.name}</div>
+      <div class="lbl">${escapeHtml(it.name)}</div>
       <div class="bar-track"><div class="bar-fill" style="width:${vs.nationalPct[i]}%;background:${it.color}"></div></div>
       <div class="bar-pct">${fmtPct(vs.nationalPct[i])}</div>
     `;
@@ -1137,7 +1193,7 @@ function renderResults(view){
       const pct = Math.max(...rr.pcts);
       const tr = document.createElement('tr');
       tr.innerHTML = `<td>${rr.region.name}</td><td>${rr.region.macro}</td>
-        <td class="win" style="color:${winnerItem.color}">${winnerItem.name}</td>
+        <td class="win" style="color:${winnerItem.color}">${escapeHtml(winnerItem.name)}</td>
         <td>${fmtPct(pct)}</td>`;
       tbody.appendChild(tr);
     });
